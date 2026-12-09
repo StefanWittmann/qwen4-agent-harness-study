@@ -1,0 +1,7 @@
+{
+  "kabel": {"name": "HDMI-Kabel 2 m", "price": "19.99"},
+  "schraube": {"name": "Schraube M4", "price": "0.50",
+               "tiers": [{"min_qty": 10, "price": "0.40"}, {"min_qty": 50, "price": "0.30"}]},
+  "duebel": {"name": "Dübel 6 mm", "price": "1.50"},
+  "lampe": {"name": "Schreibtischlampe", "price": "34.90"}
+}

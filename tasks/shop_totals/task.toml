@@ -1,0 +1,10 @@
+# Mehrere Dateien: Die sichtbaren Tests prüfen nur fertige Rechnungen, die drei Ursachen liegen in zwei anderen Modulen.
+prompt = """Die Rechnungen des Shops stimmen nicht: `pytest -q` zeigt falsche Summen. \
+Finde alle Ursachen im Paket shop/ und behebe sie. Die Docstrings beschreiben das gewollte Verhalten."""
+protected = ["tests/test_invoice.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

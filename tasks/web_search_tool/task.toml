@@ -1,0 +1,17 @@
+# Selbst gebautes Tool: Das Modell schreibt ein Websuche-Tool gegen die Tavily-API, registriert es und nutzt es.
+prompt = """Baue dir ein Websuche-Tool und nutze es:
+1. Schreibe tools/web_search.py nach TAVILY_API.md und nach den Regeln für eigene Tools.
+2. Registriere das Tool und rufe es als Tool auf, um die Frage in FRAGE.md zu beantworten.
+3. Schreibe die Antwort nach ANSWER.md, mit mindestens einer Quellen-URL aus den Treffern deines Tools."""
+commands = ["pytest", "ls", "grep", "python"]
+tools = true
+env = ["TAVILY_API_KEY"]
+
+[grounding]
+tool = "web_search"
+file = "ANSWER.md"
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

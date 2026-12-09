@@ -1,0 +1,4 @@
+[hard-blind-coder-azure-haiku] config_report #1: solved, first_pass=True, tool_calls=14, retries=1, tokens=60764, 24.85s
+[hard-blind-coder-azure-haiku] config_report #2: solved, first_pass=True, tool_calls=14, retries=1, tokens=38658, 19.79s
+[hard-blind-coder-azure-haiku] config_report #3: solved, first_pass=True, tool_calls=15, retries=1, tokens=56050, 26.52s
+[hard-blind-coder-azure-haiku] logstats #1: solved, first_pass=True, tool_calls=13, retries=1, tokens=143706, 51.06s

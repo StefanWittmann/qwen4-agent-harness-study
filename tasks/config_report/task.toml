@@ -1,0 +1,10 @@
+# Fehler ohne passenden Test: Die sichtbaren Tests sind grün, die Fehler stehen nur als Nutzermeldungen in BUGREPORT.md.
+prompt = """In BUGREPORT.md stehen drei Fehlermeldungen von Nutzern zum Paket confy/. Die vorhandenen Tests sind grün \
+und decken die Fehler nicht ab. Reproduziere jeden Fehler, behebe die Ursache und ergänze passende Tests in tests/."""
+protected = ["tests/test_basic.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

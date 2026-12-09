@@ -1,0 +1,15 @@
+[project]
+license = "MIT"
+name = "pydantic2-harness"
+version = "0.1.0"
+description = "Schlanker Agent-Harness: Qwen4 auf oMLX gegen Qwen4 auf Splash"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2",
+    "requests",
+    "python-dotenv",
+    "pytest",
+    "pydantic-ai-harness[coder]>=0.79.0",
+    "pydantic-ai-slim[openai,anthropic]>=2.79.0",
+    "json-repair>=0.64.10",
+]

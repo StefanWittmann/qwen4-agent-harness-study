@@ -1,0 +1,25 @@
+EXIT_CODE: 1
+STDOUT:
+...................F.                                                    [100%]
+=================================== FAILURES ===================================
+___________________________ test_cli_service_filter ____________________________
+
+tmp_path = PosixPath('/private/tmp/pytest-of-user/pytest-881/test_cli_service_filter0')
+
+    def test_cli_service_filter(tmp_path):
+        path = tmp_path / "x.log"
+        path.write_text("\n".join(LINES) + "\n", encoding="utf-8")
+        data = json.loads(run_cli(str(path), "--service", "billing").stdout)
+>       assert (data["total"], data["malformed"], data["by_level"], data["error_rate"], data["p95_ms"]) == (
+            1, 2, {"ERROR": 1}, {"billing": 1.0}, {})
+E       AssertionError: assert (1, 0, {'ERRO...ng': 1.0}, {}) == (1, 2, {'ERRO...ng': 1.0}, {})
+E         
+E         At index 1 diff: 0 != 2
+E         Use -v to get more diff
+
+test_hidden_logstats.py:108: AssertionError
+=========================== short test summary info ============================
+FAILED test_hidden_logstats.py::test_cli_service_filter - AssertionError: ass...
+1 failed, 20 passed in 0.32s
+
+STDERR:

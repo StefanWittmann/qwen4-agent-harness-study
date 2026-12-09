@@ -1,0 +1,6 @@
+EXIT_CODE: 0
+STDOUT:
+.............                                                            [100%]
+13 passed in 6.18s
+
+STDERR:

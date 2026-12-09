@@ -1,0 +1,9 @@
+# Neubau: Es gibt nur eine Spezifikation und eine Beispieldatei, keinen Code und keine sichtbaren Tests.
+prompt = """Baue das Modul, das SPEC.md beschreibt. Es gibt noch keinen Code und keine Tests: \
+Schreibe eigene Tests und prüfe dein Modul auch an sample.log."""
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

@@ -1,0 +1,9 @@
+2026-12-08T10:15:30Z INFO api: Anfrage GET /orders dur=120ms
+2026-12-08T10:15:31Z ERROR billing: Zahlung abgelehnt: Karte gesperrt dur=412ms
+2026-12-08T10:15:29Z DEBUG api: Cache-Treffer
+
+das ist keine Logzeile
+2026-12-08T10:15:35Z WARN api: Antwort langsam dur=2300ms
+2026-13-08T10:15:36Z INFO api: Monat 13 gibt es nicht
+2026-12-08T10:15:37Z info api: Level kleingeschrieben
+2026-12-08T10:15:38Z INFO billing: Rechnung erstellt dur=88ms

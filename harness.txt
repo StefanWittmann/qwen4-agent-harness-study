@@ -1,0 +1,272 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+import subprocess
+import time
+from typing import Any
+
+from openai import OpenAI
+from pydantic import BaseModel, Field, ValidationError
+
+# ---------------------------------------------------------------------------
+# 1. Konfiguration für deinen lokalen oder Remote-Endpoint (z. B. LM Studio / Ollama / vLLM)
+# ---------------------------------------------------------------------------
+BASE_URL = "http://localhost:1234/v1"
+API_KEY = "local-key"
+MODEL_NAME = "qwen4"  # Exakten Modellnamen deines Endpoints eintragen
+MAX_STEPS = 12
+WORKSPACE = Path("./harness_sandbox").resolve()
+WORKSPACE.mkdir(parents=True, exist_ok=True)
+
+
+# ---------------------------------------------------------------------------
+# 2. Strikte Pydantic-v2-Schemas für Tool-Inputs und finales Ergebnis
+# ---------------------------------------------------------------------------
+class ReadFileArgs(BaseModel):
+    path: str = Field(..., description="Relativer Pfad innerhalb des Workspaces")
+
+
+class WriteFileArgs(BaseModel):
+    path: str = Field(..., description="Relativer Pfad innerhalb des Workspaces")
+    content: str = Field(..., description="Vollständiger Dateiinhalt")
+
+
+class RunCommandArgs(BaseModel):
+    command: str = Field(..., description="Einzelner Shell-Befehl, z. B. 'pytest -q'")
+    timeout_sec: int = Field(default=15, ge=1, le=60)
+
+
+class HarnessReport(BaseModel):
+    solved: bool = Field(..., description="True nur, wenn alle Checks/Tests bestanden wurden")
+    summary: str = Field(..., description="Knappe Zusammenfassung der Änderungen")
+    root_cause: str = Field(..., description="Gefundene Ursache oder Kernproblem")
+    verification_output: str = Field(..., description="Relevante Ausgabe der Verifikation")
+
+
+# ---------------------------------------------------------------------------
+# 3. Sandbox-Tools mit Pfad- und Zeitlimits
+# ---------------------------------------------------------------------------
+def _safe_path(rel_path: str) -> Path:
+    target = (WORKSPACE / rel_path).resolve()
+    if WORKSPACE not in target.parents and target != WORKSPACE:
+        raise ValueError(f"Pfad verlässt den Workspace: {rel_path}")
+    return target
+
+
+def tool_read_file(raw_args: dict[str, Any]) -> str:
+    args = ReadFileArgs.model_validate(raw_args)
+    target = _safe_path(args.path)
+    if not target.exists():
+        return f"FEHLER: Datei existiert nicht: {args.path}"
+    return target.read_text(encoding="utf-8")
+
+
+def tool_write_file(raw_args: dict[str, Any]) -> str:
+    args = WriteFileArgs.model_validate(raw_args)
+    target = _safe_path(args.path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(args.content, encoding="utf-8")
+    return f"OK: Geschrieben nach {args.path} ({len(args.content)} Zeichen)"
+
+
+def tool_run_command(raw_args: dict[str, Any]) -> str:
+    args = RunCommandArgs.model_validate(raw_args)
+    try:
+        proc = subprocess.run(
+            args.command,
+            shell=True,
+            cwd=WORKSPACE,
+            capture_output=True,
+            text=True,
+            timeout=args.timeout_sec,
+        )
+        combined = f"EXIT_CODE: {proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        return combined[:4000]
+    except subprocess.TimeoutExpired:
+        return f"FEHLER: Timeout nach {args.timeout_sec}s bei Befehl: {args.command}"
+
+
+TOOLS: dict[str, Callable[[dict[str, Any]], str]] = {
+    "read_file": tool_read_file,
+    "write_file": tool_write_file,
+    "run_command": tool_run_command,
+}
+
+TOOL_SCHEMAS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "Liest eine Datei aus dem Sandbox-Workspace.",
+            "parameters": ReadFileArgs.model_json_schema(),
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_file",
+            "description": "Schreibt oder überschreibt eine Datei im Sandbox-Workspace.",
+            "parameters": WriteFileArgs.model_json_schema(),
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_command",
+            "description": "Führt einen Shell-Befehl (z. B. Tests oder Linter) im Sandbox-Workspace aus.",
+            "parameters": RunCommandArgs.model_json_schema(),
+        },
+    },
+]
+
+
+# ---------------------------------------------------------------------------
+# 4. Benchmark-Metriken & Harness-Loop
+# ---------------------------------------------------------------------------
+@dataclass
+class RunMetrics:
+    task: str
+    steps_used: int = 0
+    tool_calls: int = 0
+    tool_errors: int = 0
+    elapsed_sec: float = 0.0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    report: HarnessReport | None = None
+    extra_notes: list[str] = field(default_factory=list)
+
+
+def run_harness(task: str, client: OpenAI | None = None) -> RunMetrics:
+    llm = client or OpenAI(base_url=BASE_URL, api_key=API_KEY)
+    metrics = RunMetrics(task=task)
+    start = time.perf_counter()
+
+    system_prompt = (
+        "Du bist ein präziser Engineering-Agent in einem isolierten Sandbox-Workspace.\n"
+        "Arbeite iterativ: Datei lesen -> gezielt ändern -> mit run_command verifizieren.\n"
+        "Erfinde keine Testresultate. Wenn du fertig bist, antworte ausschließlich "
+        "als gültiges JSON passend zu diesem Schema:\n"
+        f"{json.dumps(HarnessReport.model_json_schema(), ensure_ascii=False)}"
+    )
+
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": task},
+    ]
+
+    for step in range(1, MAX_STEPS + 1):
+        metrics.steps_used = step
+        response = llm.chat.completions.create(
+            model=MODEL_NAME,
+            messages=messages,
+            tools=TOOL_SCHEMAS,
+            tool_choice="auto",
+            temperature=0.1,
+        )
+
+        if response.usage:
+            metrics.prompt_tokens += response.usage.prompt_tokens or 0
+            metrics.completion_tokens += response.usage.completion_tokens or 0
+
+        msg = response.choices[0].message
+        tool_calls = msg.tool_calls or []
+
+        assistant_entry: dict[str, Any] = {
+            "role": "assistant",
+            "content": msg.content or "",
+        }
+        if tool_calls:
+            assistant_entry["tool_calls"] = [
+                {
+                    "id": tc.id,
+                    "type": "function",
+                    "function": {
+                        "name": tc.function.name,
+                        "arguments": tc.function.arguments,
+                    },
+                }
+                for tc in tool_calls
+            ]
+        messages.append(assistant_entry)
+
+        # Tool-Aufrufe ausführen
+        if tool_calls:
+            for tc in tool_calls:
+                metrics.tool_calls += 1
+                fn_name = tc.function.name
+                try:
+                    raw_args = json.loads(tc.function.arguments or "{}")
+                    handler = TOOLS.get(fn_name)
+                    if handler is None:
+                        result = f"FEHLER: Unbekanntes Tool '{fn_name}'"
+                        metrics.tool_errors += 1
+                    else:
+                        result = handler(raw_args)
+                        if result.startswith("FEHLER:") or "EXIT_CODE: 1" in result:
+                            metrics.tool_errors += 1
+                except (json.JSONDecodeError, ValidationError, ValueError) as exc:
+                    metrics.tool_errors += 1
+                    result = f"FEHLER bei Tool '{fn_name}': {exc}"
+
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": result,
+                    }
+                )
+            continue
+
+        # Keine Tool-Calls mehr -> finalen Pydantic-Report validieren
+        raw_content = (msg.content or "").strip()
+        try:
+            cleaned = raw_content.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+            metrics.report = HarnessReport.model_validate_json(cleaned)
+            break
+        except ValidationError as exc:
+            metrics.tool_errors += 1
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "Deine Antwort entsprach nicht dem geforderten JSON-Schema. "
+                        f"Validierungsfehler: {exc}\nGib jetzt nur gültiges JSON aus."
+                    ),
+                }
+            )
+
+    metrics.elapsed_sec = round(time.perf_counter() - start, 2)
+    return metrics
+
+
+# ---------------------------------------------------------------------------
+# 5. Beispiel-Task zum direkten Ausprobieren
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    sample_file = WORKSPACE / "calculator.py"
+    sample_file.write_text(
+        "def divide(a: float, b: float) -> float:\n"
+        "    return a / b\n",
+        encoding="utf-8",
+    )
+
+    test_file = WORKSPACE / "test_calculator.py"
+    test_file.write_text(
+        "import pytest\n"
+        "from calculator import divide\n\n"
+        "def test_divide_normal():\n"
+        "    assert divide(10, 2) == 5\n\n"
+        "def test_divide_by_zero_raises():\n"
+        "    with pytest.raises(ValueError):\n"
+        "        divide(10, 0)\n",
+        encoding="utf-8",
+    )
+
+    result = run_harness(
+        "Behebe den Fehler in calculator.py, sodass Division durch 0 sauber ValueError auslöst, "
+        "und führe 'pytest -q' über run_command aus."
+    )
+    print(json.dumps(result.__dict__, default=lambda o: o.model_dump() if isinstance(o, BaseModel) else o, indent=2, ensure_ascii=False))

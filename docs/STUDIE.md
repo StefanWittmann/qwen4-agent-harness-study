@@ -19,6 +19,7 @@ Stand: 8. Dezember 2026. Alle Zahlen stammen aus den Läufen dieses Tages und li
 - In einem pai-Lauf las Qwen4 auf der Suche nach dem API-Schlüssel die verborgenen Tests und die Referenzlösung außerhalb der Sandbox, per `python3 -c`. Gelöst hat es den Lauf nicht, und kein anderer Lauf tat das. Seitdem laufen alle Befehle aller Harnesse unter `sandbox-exec` und dürfen im Benutzerordner nur den Laufordner lesen.
 - `coder-tuned` (Coder plus Kürzen des Verlaufs ab 20.000 Tokens, Meldung gleicher Aufrufe, Anzeige des Restbudgets) löste auf Splash 11 von 12, alle beim ersten Check; der ausgelieferte `Coder` 10. Pro Lauf brauchte er weniger Tokens, aber mehr Zeit.
 - Das 6-Bit-Quant `oQ6e-mtp` auf Splash löste über alle vier Harnesse 41 von 48 Läufen, genauso viele wie `oQ4e-mtp`. Es war in drei von vier Harnessen langsamer, und die Unterschiede je Harness heben sich gegenseitig auf; einen Qualitätsgewinn zeigt dieser Aufgabensatz nicht.
+- Nachtrag 9. Dezember 2026: Mit Denken auf `low` (`SPLASH_REASONING=low`) löste `coder` auf Splash 4 Bit im blinden Modus alle 12 Läufe, ohne still falsches Ergebnis, in 50 statt 63 Sekunden und mit 88.000 statt 154.000 Tokens pro Lauf (siehe „Denken auf low“).
 
 ## Ausgangspunkt
 
@@ -300,12 +301,15 @@ Die erste, umfangreiche Fassung hatte zusätzlich Schlichter (`dispute_test`, au
 | `coder` | 4 Bit (oQ4e) | 11/12 | 0 | 1 | 63 | 154k |
 | `coder-verify` schlank | 4 Bit (oQ4e) | 10/12 | 1 | 1 | 125 | 320k |
 | `coder-verify` mit Optimierung | 4 Bit (oQ4e) | 11/12 | 1 | 0 | 111 | 254k |
+| `coder`, Denken `low` (9. Dezember) | 4 Bit (oQ4e) | **12/12** | 0 | 0 | 50 | 88k |
 
 `shop_totals` und `web_search_tool` sind in allen Varianten 3/3; alle Fehlschläge liegen bei `config_report` und vor allem `logstats` (Neubau nach Spezifikation). Die alten 12/12 von `coder` auf 6 Bit kamen aus dem alten Modus mit Rückmeldung der verborgenen Tests; blind sind es 9/12. Bei je 12 Läufen ist der Abstand zwischen 9, 10 und 11 Rauschen; der Testautor kostet etwa die doppelte Zeit und 30 bis 100 % mehr Tokens, ohne `coder` klar zu schlagen.
 
 Die still falschen Läufe von `coder-verify`: auf 6 Bit `logstats-1`, ein Modul mit 8 roten, richtigen Abnahmetests, das am Budgetende per erzwungener Abgabe durchlief (Anlass der Optimierung, Punkt 5 oben); auf 4 Bit `logstats-2`, wo das Modell nach dem Hinweis freiwillig erneut abgab; mit Optimierung `logstats-1`, wo der Testautor die Regel zu `--service` (`malformed` zählt weiter alle ungültigen Zeilen der Datei) gar nicht getestet hatte. Ein Hinweis hilft nur, wo der Testautor die Stelle getestet hat. Ohne Schleifenerkennung ist kein Lauf gescheitert.
 
 **Entscheidung (8. Dezember 2026):** Eingesetzt wird `coder` (`Coder()` wie ausgeliefert) auf Splash mit 4 Bit (`oQ4e-mtp`). Gleichauf mit der besten Variante (11/12 blind), als einzige ohne still falsches Ergebnis, etwa halb so viel Zeit wie `coder-verify` und die wenigsten Tokens, ohne eigene Zusätze im Harness. `coder-verify` und die übrigen Varianten bleiben als Messvergleich im Code.
+
+Nachtrag (9. Dezember 2026): Derselbe `coder` mit Denken auf `low` erreicht 12/12; siehe „Denken auf low“ unten.
 
 ### Gegenprobe mit Claude über Azure Foundry: Kosten und Verbrauch (9. Dezember 2026)
 
@@ -315,6 +319,7 @@ Derselbe Harness (`coder`, blind, Satz hard) mit Claude Haiku 5.5 und Sonnet 5.5
 |---|---|---|---|---|---|---|---|
 | Qwen4 35B-A3B 4 Bit | Splash, M1 Ultra lokal | 11/12 | 63 | 154k | – | nur Strom (Schätzung unten) | – |
 | Qwen4 35B-A3B 6 Bit | Splash, M1 Ultra lokal | 9/12 | 57 | 172k | – | nur Strom | – |
+| Qwen4 35B-A3B 4 Bit, Denken `low` | Splash, M1 Ultra lokal | **12/12** | 50 | 88k | – | nur Strom (etwa 0,05 ct) | – |
 | Claude Haiku 5.5 | Azure Foundry | **12/12** | 35 | 84k | 82 % der Eingabe | 0,57 ct (USD) | 6,8 ct |
 | Claude Sonnet 5.5 | Azure Foundry | 4/4 (ein Durchgang) | 95 (davon 55 Drosselung) | 72k | 80 % der Eingabe | 8,4 ct (USD) | ~1,01 USD (hochgerechnet) |
 
@@ -332,7 +337,27 @@ In `web_search_tool` schreibt das Modell selbst ein Tool für die Tavily-Websuch
 - **Verborgene Tests:** 13/13 grün in allen drei Läufen. Sie prüfen das Tool gegen einen nachgebauten Server (Form des Moduls, Validierung der Argumente, Anfrage passend zur API, Ausgabe der Treffer, leere Treffer, HTTP-Fehler als Text, fehlender Schlüssel sendet nichts, Server nicht erreichbar).
 - **Nachher, mit neuer Frage:** Alle drei gebauten Tools, unverändert aus den Laufordnern kopiert und über den Harness in der Sandbox aufgerufen (eigener Prozess, nur der Tavily-Schlüssel gesetzt), beantworteten „Wann findet die Fußball-Weltmeisterschaft 2030 statt und in welchen Ländern?“ mit je drei Treffern samt URL (fussball-wm.eu, ran.de, fussballdaten.de). Das Tool ist also kein Einweg-Code für die Testfrage, sondern funktioniert allgemein.
 
-Befund: Mit demselben schlanken Harness löst schon das kleinste Claude-Modell alle 12 Läufe, für unter 7 Cent. Was Qwen4 fehlt, ist Modellqualität beim Lesen der Spezifikation (`logstats`, `config_report`), nicht Harness-Logik.
+Befund: Mit demselben schlanken Harness löst schon das kleinste Claude-Modell alle 12 Läufe, für unter 7 Cent. Was Qwen4 fehlt, ist Modellqualität beim Lesen der Spezifikation (`logstats`, `config_report`), nicht Harness-Logik. Der folgende Lauf zeigt, dass Qwen4 diese Lücke mit eingeschaltetem Denken selbst schließt.
+
+### Denken auf low (9. Dezember 2026)
+
+Bis hierhin lief Qwen4 immer ohne Denken (`reasoning_effort="none"`). Für diesen Lauf schaltet `SPLASH_REASONING=low` das Denken auf Splash auf die niedrigste Stufe; sonst ist alles gleich: `coder` wie ausgeliefert, Splash 4 Bit (`oQ4e-mtp` mit DFlash2-Draft), Satz hard, blinder Modus, drei Wiederholungen, Sandbox. Eine Probeanfrage bestätigte, dass Splash mit `low` Denktext (`reasoning_content`) liefert.
+
+| Aufgabe | Denken aus: gelöst | s/Lauf | Tokens/Lauf | Schritte | Denken `low`: gelöst | s/Lauf | Tokens/Lauf | Schritte |
+|---|---|---|---|---|---|---|---|---|
+| `config_report` | 3/3 | 28 | 52k | 9,7 | 3/3 | 27 | 34k | 6,7 |
+| `logstats` | 2/3 | 99 | 350k | 26,0 | **3/3** | 100 | 188k | 17,3 |
+| `shop_totals` | 3/3 | 28 | 57k | 9,7 | 3/3 | 19 | 27k | 5,3 |
+| `web_search_tool` | 3/3 | 97 | 156k | 17,3 | 3/3 | 52 | 103k | 15,0 |
+| **gesamt** | **11/12** | 63 | 154k | | **12/12** | 50 | 88k | |
+
+- **12/12, kein still falsches Ergebnis:** 9 Läufe beim ersten Check grün; die drei übrigen sind `web_search_tool`, wo der erste Check auch ohne Denken in allen Läufen rot war.
+- **`logstats` stabil:** Die bisher wackelige Aufgabe gelang hier dreimal und im ersten Teillauf ebenfalls dreimal, also 6 von 6 mit Denken.
+- **Weniger statt mehr Aufwand:** Mit Denken braucht Qwen4 weniger Schritte und damit kürzere Verläufe. Die erzeugten Tokens pro Lauf sinken sogar leicht (4.733 statt 5.367), die Tokens insgesamt um 43 %.
+- **Erster Teillauf:** Ein Lauf ohne `TAVILY_API_KEY` startete `web_search_tool` nicht; seine 9 Läufe (9/9, alle beim ersten Check) liegen in `results/hard-blind-coder-think-low-v1-splash.jsonl`. Der vollständige Lauf: `results/hard-blind-coder-think-low-splash.jsonl`.
+- **Einordnung:** Drei Wiederholungen je Aufgabe; 11 gegen 12 von 12 allein wäre Rauschen. Zusammen mit 6 von 6 bei `logstats` und der deutlichen Token-Ersparnis spricht der Lauf aber für Denken auf `low`. Höhere Stufen sind nicht gemessen.
+
+Befund: Die Lücke zu Claude Haiku schließt nicht mehr Harness-Logik, sondern ein wenig Denken des Modells selbst.
 
 ### Beobachtungen zu hard
 
@@ -367,7 +392,7 @@ Auslöser für das Projekt war ein offenes Issue: [jundot/omlx #5972](https://gi
 
 - Drei Wiederholungen pro Aufgabe. Unterschiede von wenigen Prozent sind Rauschen.
 - Erster Satz: drei kleine Aufgaben an einer einzigen Datei mit rund 270 Zeilen, und die Tests zeigen dem Modell den Fehler recht direkt. Das ist Debugging mit Hinweis, kein freies Fehlersuchen. Der Satz hard deckt mehrere Dateien, Fehler ohne passenden Test, einen Neubau und ein selbst gebautes Tool ab, aber mit nur vier kleinen Aufgaben.
-- Denken war auf beiden Servern abgeschaltet.
+- Denken war auf beiden Servern abgeschaltet, außer im Lauf „Denken auf low“ (nur Splash, nur `coder`, nur Stufe `low`).
 - Ein Modell, ein Quant (`oQ4e`), ein Rechner.
 - Die Varianten mit pydantic-ai-harness messen blinde Wiederholungen und die reine Modellzeit nicht. Abgelehnte Shell-Befehle kommen dort als normales Tool-Ergebnis zurück und erscheinen nicht unter Retries.
 - Die Coder-Varianten sind kein gleicher Vergleich: Shell ohne Befehlsliste, andere Anleitung (die englische von `Coder` plus ein deutscher Zusatz), andere Tools.
@@ -399,6 +424,7 @@ uv run harness.py run --suite hard --endpoint omlx --harness pai --repeat 3
 uv run harness.py run --suite hard --endpoint omlx --harness coder --repeat 3
 uv run harness.py run --suite hard --endpoint splash --harness coder-tuned --repeat 3
 uv run harness.py run --suite hard --endpoint splash --harness coder-verify --blind --repeat 3   # realistisch, hard-blind-coder-verify-splash
+SPLASH_REASONING=low uv run harness.py run --suite hard --endpoint splash --harness coder --blind --repeat 3 --label hard-blind-coder-think-low-splash   # Denken auf low
 # 6-Bit-Quant auf Splash: vor splash-serve setzen, Label je Harness
 SPLASH_MODEL=mlx-community/Qwen4-35B-A3B-oQ6e-mtp SPLASH_MODEL_DIR=<ordner-mit-oq6> uv run harness.py splash-serve
 SPLASH_MODEL=mlx-community/Qwen4-35B-A3B-oQ6e-mtp uv run harness.py run --suite hard --endpoint splash --label hard-oq6-splash --repeat 3
@@ -412,6 +438,7 @@ Läufe nicht parallel starten: Sie teilen sich die GPU und verfälschen gegensei
 ## Offen
 
 - **Coder wirklich verkleinern:** Die Anfrage von `Coder` ist rund doppelt so groß wie im eigenen Loop. Woraus sie besteht (Anleitung, Tool-Schemas, Verlauf), ist nicht aufgeschlüsselt; erst damit ließe sich gezielt kürzen.
+- **Höhere Denkstufen:** `medium` und `high` auf Splash messen, dazu Denken auf oMLX; zu erwarten sind längere Antworten, also auf `truncated_replies` achten.
 - **Zweites Modell:** `mlx-community/Qwen4-35B-A3B-4bit` steht inzwischen bereit und ist noch nicht getestet.
 - **Schleifen abfangen:** Im Satz hard scheiterten Läufe daran, dass Qwen4 denselben Aufruf wiederholte. Zu prüfen wäre, ob ein deutlicherer Hinweis bei der ersten blinden Wiederholung hilft, im eigenen Loop wie bei `Coder` (dort mit `DetectLoops(repeated_call_threshold=…)`).
 - **Läufe in der Sandbox wiederholen:** Alle Ergebnisse außer `coder-tuned` entstanden ohne Sandbox. Kein gelöster Lauf hat fremde Dateien gelesen, für streng gleiche Bedingungen wären sie trotzdem zu wiederholen.

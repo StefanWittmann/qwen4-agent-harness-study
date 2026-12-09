@@ -48,7 +48,8 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
         "url": os.environ.get("SPLASH_URL", "http://127.0.0.1:8000"),
         "model": os.environ.get("SPLASH_MODEL", "mlx-community/Qwen4-35B-A3B-oQ4e-mtp"),
         "key": os.environ.get("SPLASH_API_KEY", ""),
-        "extra": {"reasoning_effort": "none"},
+        # Denken standardmäßig aus; SPLASH_REASONING=low|medium|high schaltet es für einen Vergleichslauf ein.
+        "extra": {"reasoning_effort": os.environ.get("SPLASH_REASONING", "none")},
     },
     # Claude Haiku über Azure Foundry (Anthropic-Bereitstellung), Messages API. Nur für die pydantic-ai-Harnesse.
     # AZURE_ANTHROPIC_URL: https://<konto>.services.ai.azure.com/anthropic. Schlüssel aus AZURE_ANTHROPIC_KEY oder zur

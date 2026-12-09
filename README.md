@@ -4,7 +4,7 @@
 
 A two-day vibe-coding study (built with Claude Code), December 2026: Qwen4-35B-A3B runs locally on an Apple M1 Ultra and has to fix, extend and build Python code, with nothing but tools in a sandboxed folder. Several agent harnesses compete on the same tasks, from a hand-written tool loop to [pydantic-ai-harness](https://pydantic.dev/docs/ai/harness/) `Coder`, from plain to heavily "verified". A cloud check with Claude Haiku and Sonnet on Azure Foundry closes the loop.
 
-> **Result in one sentence:** A plain `Coder` on 4-bit Qwen4 solves 11 of 12 tasks realistically measured. More harness logic did not close the gap. A better model did: Claude Haiku solved 12 of 12 for 6.8 US cents.
+> **Result in one sentence:** A plain `Coder` on 4-bit Qwen4 solves 11 of 12 tasks realistically measured. More harness logic did not close the gap. A better model did (Claude Haiku, 12 of 12 for 6.8 US cents), and so did switching on Qwen4's own thinking at the lowest level: 12 of 12, faster and with 43 % fewer tokens.
 
 The full write-up with every run, failure analysis and dead end is in German: [`docs/STUDIE.md`](docs/STUDIE.md). Code comments and all model-facing prompts are German as well, because every result was measured with them.
 
@@ -17,12 +17,14 @@ The full write-up with every run, failure analysis and dead end is in German: [`
 3. **Verification by the same model does not buy reliability.** Five attempts at a "verifying" harness (independent test author, arbiters, review with executable evidence, rollback) each failed in a new way, four of five times because of the verification layers themselves. The slim final version (`coder-verify`) is roughly on par with plain `Coder`, at twice the time.
 4. **4-bit is enough.** The 6-bit quant was not measurably better (9-11/12 either way, within noise).
 5. **The gap is model quality, not harness logic.** All Qwen4 failures were misreadings of a spec (`logstats`, `config_report`). Claude Haiku 5.5 with the same plain `Coder` solved all 12.
-6. **Self-hosted is a trade-off.** Local works, but without professional hardware the most stable path is an API. This repo is a study of the limits; the next project will run on Qwen4 (Splash, 4-bit MTP).
+6. **A little thinking closes it.** With reasoning on `low` (`SPLASH_REASONING=low`), the same `Coder` on 4-bit Qwen4 solved 12/12 with no silently wrong result, in 50 s instead of 63 s and with 88k instead of 154k tokens per run: it takes fewer, better-aimed steps. `logstats` went from 2/3 to 3/3 (6/6 across two runs). Higher levels are not measured.
+7. **Self-hosted is a trade-off.** Local works, but without professional hardware the most stable path is an API. This repo is a study of the limits; the next project will run on Qwen4 (Splash, 4-bit MTP).
 
 ## Results (realistic "blind" mode, task set `hard`, 3 runs per task)
 
 | Model | Where | Harness | Solved | Silently wrong | s/run | Tokens/run | Cost/run |
 |---|---|---|---|---|---|---|---|
+| Qwen4 35B-A3B **4-bit**, thinking `low` | Splash, M1 Ultra (local) | `coder` | **12/12** | 0 | 50 | 88k | electricity only (~0.05 ct, estimate) |
 | Qwen4 35B-A3B **4-bit** | Splash, M1 Ultra (local) | `coder` | **11/12** | 0 | 63 | 154k | electricity only (~0.06 ct, estimate) |
 | Qwen4 35B-A3B 4-bit | Splash, M1 Ultra (local) | `coder-verify` | 11/12 | 1 | 111 | 254k | electricity only |
 | Qwen4 35B-A3B 6-bit | Splash, M1 Ultra (local) | `coder` | 9/12 | 1 | 57 | 172k | electricity only |
@@ -36,7 +38,7 @@ Prompt caching (switched on by `Coder` for Anthropic) served over 80 % of the Cl
 
 ## The setup
 
-**Model.** `Qwen4-35B-A3B` (mixture of experts, 3B active), 4-bit `oQ4e-mtp` and 6-bit `oQ6e-mtp` builds with multi-token prediction, thinking off.
+**Model.** `Qwen4-35B-A3B` (mixture of experts, 3B active), 4-bit `oQ4e-mtp` and 6-bit `oQ6e-mtp` builds with multi-token prediction, thinking off (except the thinking `low` run).
 
 **Servers (same weights).**
 - oMLX, the MLX server already in use.
@@ -98,6 +100,7 @@ uv run harness.py selftest                     # hard tasks without a model: sta
 # Qwen4 on Splash (needs splash-m1, see docs/STUDIE.md), realistic mode
 uv run harness.py splash-serve                 # own terminal
 uv run harness.py run --suite hard --endpoint splash --harness coder --blind --repeat 3
+SPLASH_REASONING=low uv run harness.py run --suite hard --endpoint splash --harness coder --blind --repeat 3 --label hard-blind-coder-think-low-splash
 
 # Claude on Azure Foundry (needs an Anthropic deployment and the az CLI, costs money)
 uv run harness.py run --suite hard --endpoint azure-haiku --harness coder --blind --repeat 3

@@ -8,7 +8,7 @@ An agent harness that tests Qwen4 on a real repair job. It compares two harnesse
 
 `docs/STUDIE.md` (German) is the full write-up with results and open points; `README.md` (English) is the short public overview with the key table. Keep both in step when results or variants change. `runs/` and `handoffs/` are not committed; `examples/` holds four transcripts with personal paths replaced (`<repo>`, `~`). The repo is public on GitHub as `qwen4-agent-harness-study` with a single commit: never commit secrets, personal paths, account or resource names, or references to other local projects. License: MIT (`LICENSE`, holder StefanWittmann).
 
-Decision (2026-12-08): the harness to use is `--harness coder` on Splash with the 4-bit model (11/12 in `--blind`, no silent wrong result, fastest). The other variants stay for comparison. With `--task`, `run` appends to the result file and continues the run numbering instead of overwriting.
+Decision (2026-12-08): the harness to use is `--harness coder` on Splash with the 4-bit model (11/12 in `--blind`, no silent wrong result, fastest). The other variants stay for comparison. Addendum (2026-12-09): the same `coder` with thinking on `low` (`SPLASH_REASONING=low`) solved 12/12 in `--blind` with 43 % fewer tokens (`results/hard-blind-coder-think-low-splash.jsonl`). With `--task`, `run` appends to the result file and continues the run numbering instead of overwriting.
 
 ## Commands
 
@@ -35,7 +35,7 @@ There are two task sets (`--suite`, default `legacy`). `legacy` is the three rep
 
 To test another model, set `LLM_MODEL` or `SPLASH_MODEL` and pass `--label` so the result file does not overwrite an existing one. `mlx-community/Qwen4-35B-A3B-4bit` is available and untested. `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` was tested on Splash (`results/hard-*oq6-splash.jsonl`, own shim folder in `SPLASH_MODEL_DIR` plus `SPLASH_MODEL`); it needs oMLX's Qwen4 unloaded, as both do not fit in 64 GB.
 
-oMLX needs `LLM_API_KEY`. `harness.py` calls `load_dotenv()`, so put it in a local `.env` or export it. `LLM_URL`, `LLM_MODEL`, `SPLASH_URL`, `SPLASH_MODEL`, `SPLASH_MODEL_DIR` (model folder for `splash-serve`, required) and `SPLASH_API_KEY` override the defaults.
+oMLX needs `LLM_API_KEY`. `harness.py` calls `load_dotenv()`, so put it in a local `.env` or export it. `LLM_URL`, `LLM_MODEL`, `SPLASH_URL`, `SPLASH_MODEL`, `SPLASH_MODEL_DIR` (model folder for `splash-serve`, required) and `SPLASH_API_KEY` override the defaults. `SPLASH_REASONING` (default `none`; `low`, `medium`, `high`) sets Splash's `reasoning_effort`.
 
 The files in `tasks/` are not a test suite for this repo. The legacy tests fail by design against `harness.txt`, and each hard task's `repo/` holds deliberate bugs; do not run them from the repo root and do not "fix" them.
 

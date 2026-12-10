@@ -206,6 +206,9 @@ class Task(BaseModel):
     browser: bool = False  # die verborgenen Tests laden die Seite in Chrome; der Check legt browser_probe.py dazu
     browser_tool: bool = False  # das Modell bekommt das Tool browser_check und sieht damit seine Seite (--browser)
     limits: dict[str, float] = {}  # überschreibt die Standardwerte von Limits
+    # Freie Aufgabe (agent.py): keine vorbereiteten Tests. Der Check sind die eigenen Tests des Modells und eine
+    # allgemeine Prüfung jeder HTML-Seite im Hauptordner im Browser.
+    free: bool = False
     blind: bool = False  # realistisch: der Check vor der Abgabe kennt die verborgenen Tests nicht (--blind)
 
 
@@ -375,6 +378,9 @@ class Sandbox:
         außerhalb des Laufordners und ist unter sandbox-exec nicht lesbar."""
         if not self.task.browser_tool:
             raise ToolError("In diesem Lauf gibt es kein Browser-Tool.")
+        return clip(self._probe(a), 6000)
+
+    def _probe(self, a: BrowserCheckArgs) -> str:
         self.path(a.page)
         argv = [sys.executable, "-c", PROBE.read_text(encoding="utf-8"), ".", "--page", a.page,
                 "--width", str(a.width), "--height", str(a.height), *(x for s in a.select for x in ("--select", s))]
@@ -385,7 +391,38 @@ class Sandbox:
             raise ToolError("Browser: Timeout nach 90s") from exc
         if proc.returncode != 0:
             raise ToolError(clip(proc.stderr.strip() or proc.stdout, 1500))
-        return clip(proc.stdout, 6000)
+        return proc.stdout
+
+    def free_check(self, grounding: bool = True) -> tuple[str, bool]:
+        """Abnahme einer freien Aufgabe: eigene Tests des Modells (keine Tests sind kein Fehler), dann jede HTML-Seite
+        im Hauptordner im Browser, am Desktop und am Telefon. Das prüft nur, was ohne Kenntnis der Aufgabe prüfbar ist."""
+        (self.root / PYTEST_INI[0]).write_text(PYTEST_INI[1], encoding="utf-8")
+        out, ok = self._run(CHECK, 120)
+        if not ok and not out.startswith("EXIT_CODE: 5"):  # 5 = keine Tests gefunden
+            return out, False
+        problems = []
+        for page in sorted(p.name for p in self.root.glob("*.html")):
+            for label, width, height in (("Desktop", 1280, 800), ("Telefon", 390, 844)):
+                try:
+                    r = json.loads(self._probe(BrowserCheckArgs(page=page, width=width, height=height)))
+                except ToolError as exc:
+                    problems.append(f"{page} ({label}): {exc}")
+                    continue
+                where = f"{page} ({label})"
+                problems += [f"{where}: Fehler in der Konsole: {clip(e, 1500)}" for e in r["errors"]]
+                problems += [f"{where}: Warnung in der Konsole: {clip(w, 600)}" for w in r["warnings"]]
+                if r["scroll_width"] > r["viewport"]["width"]:
+                    problems.append(f"{where}: Die Seite ist {r['scroll_width']} px breit und lässt sich quer scrollen.")
+                for i, c in enumerate(r["canvases"]):
+                    if not c["shown"]:
+                        problems.append(f"{where}: Canvas {i + 1} ist nicht sichtbar ({c['width']}x{c['height']}).")
+                    elif c.get("colors", 2) <= 1:
+                        problems.append(f"{where}: Canvas {i + 1} ist einfarbig, dort wird nichts gezeichnet.")
+        if problems:
+            return "BROWSER-PRÜFUNG ROT:\n" + "\n".join(problems), False
+        if grounding and self.task.grounding and (problem := self.grounded()):
+            return f"ZUSATZPRÜFUNG ROT: {problem}", False
+        return "Eigene Tests und Browser-Prüfung grün.", True
 
     def register_tool(self, a: RegisterToolArgs) -> str:
         if not self.task.tools:
@@ -426,6 +463,8 @@ class Sandbox:
         task_tests_only: nur die Tests der Aufgabe (sichtbar und verborgen), nicht die eigenen des Modells.
         skip: geschützte Testdateien, die dabei nicht zählen (coder-verify: die Abnahmetests des Testautors).
         """
+        if self.task.free:
+            return self.free_check(grounding)
         hidden = not self.task.blind if hidden is None else hidden
         (self.root / PYTEST_INI[0]).write_text(PYTEST_INI[1], encoding="utf-8")
         for rel, source in self.task.protected.items():
@@ -544,7 +583,7 @@ def prepare(task: Task, workdir: Path, limits: Limits, need_secrets: bool = True
         (workdir / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, workdir / rel)
     box = Sandbox(workdir, task, limits, need_secrets)
-    if box.check(hidden=True)[1]:
+    if not task.free and box.check(hidden=True)[1]:
         raise SystemExit(f"Aufgabe {task.name}: Check ist schon vor dem Lauf grün, es gibt nichts zu tun.")
     return box
 

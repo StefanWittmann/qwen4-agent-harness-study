@@ -74,6 +74,12 @@ INSTRUCTIONS = (  # Aufgabensatz legacy; der Satz hard nimmt harness.SYSTEM_PROM
 CODER_EXTRA = (  # Coder bringt seine eigene Anleitung mit; das hier kommt nur dazu
     "Die Testdateien nicht ändern. Dein Endergebnis wird nur angenommen, wenn der pytest-Check des Harness grün ist."
 )
+CODER_EXTRA_FREE = (  # freie Aufgabe (agent.py): keine verborgenen Tests, die Abnahme ist allgemein
+    "Dein Endergebnis wird nur angenommen, wenn der Check des Harness grün ist: deine eigenen Tests (pytest, falls du "
+    "welche schreibst) und für jede HTML-Seite im Hauptordner eine Prüfung im Browser am Desktop (1280 px) und am "
+    "Telefon (390 px): keine Fehler und Warnungen in der Konsole, kein Querscrollen, kein leerer Canvas. Die Tools in "
+    "tools/ sind schon freigeschaltet; rufe sie mit use_tool(name, args) auf."
+)
 CODER_EXTRA_HARD = (
     "Dein Endergebnis wird nur angenommen, wenn der Check des Harness grün ist; er nutzt auch Tests, die du nicht "
     "siehst. Vorhandene Testdateien nicht ändern, eigene Tests darfst du ergänzen."
@@ -387,7 +393,8 @@ class ConfinedWorkspace(LocalWorkspace):
 def capabilities(variant: str, workdir: Path, limits: Limits, task: Task) -> list:
     workspace = ConfinedWorkspace(workdir, env={"PATH": f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}",
                                              "PYTHONDONTWRITEBYTECODE": "1"})
-    extra = CODER_EXTRA if task.suite == "legacy" else CODER_EXTRA_HARD + (TOOLS_HINT.format(use=USE_TOOL) if task.tools else "")
+    extra = CODER_EXTRA if task.suite == "legacy" else (
+        (CODER_EXTRA_FREE if task.free else CODER_EXTRA_HARD) + (TOOLS_HINT.format(use=USE_TOOL) if task.tools else ""))
     if variant == "coder":
         return [workspace, Coder(instructions=extra, repo_context=False)]
     if variant in ("coder-tuned", "coder-verify", "verify-author"):
@@ -536,6 +543,9 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits, variant: 
     if variant == "coder-verify":
         task = write_acceptance(task, workdir, limits, model, settings, corpus, m, count_helper)
     box = prepare(task, workdir, limits)
+    if task.free and task.tools:  # mitgelieferte Tools sind von Anfang an freigeschaltet
+        for tool in sorted((workdir / "tools").glob("*.py")):
+            box.register_tool(RegisterToolArgs(name=tool.stem))
     instructions = None
     if variant == "pai":
         instructions = INSTRUCTIONS if task.suite == "legacy" else system_prompt(task, USE_TOOL)

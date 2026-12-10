@@ -19,6 +19,7 @@ The full write-up with every run, failure analysis and dead end is in German: [`
 5. **The gap is model quality, not harness logic.** All Qwen4 failures were misreadings of a spec (`logstats`, `config_report`). Claude Haiku 5.5 with the same plain `Coder` solved all 12.
 6. **A little thinking closes it.** With reasoning on `low` (`SPLASH_REASONING=low`), the same `Coder` on 4-bit Qwen4 solved 12/12 with no silently wrong result, in 50 s instead of 63 s and with 88k instead of 154k tokens per run: it takes fewer, better-aimed steps. `logstats` went from 2/3 to 3/3 (6/6 across two runs). Higher levels are not measured.
 7. **Self-hosted is a trade-off.** Local works, but without professional hardware the most stable path is an API. This repo is a study of the limits; the next project will run on Qwen4 (Splash, 4-bit MTP).
+8. **An agent has to see what it builds.** For a web page, tests in code miss what only a browser shows. With a browser check as a tool, Qwen4 solved 6 of 6 shader tasks; without it 3 of 6, the other three silently wrong ([addendum](#addendum-can-the-agent-see-its-own-page-browser-check)).
 
 ## Results (realistic "blind" mode, task set `hard`, 3 runs per task)
 
@@ -87,6 +88,63 @@ Why it matters: before the sandbox existed, Qwen4 went looking for the missing A
 
 Still open by design: network access (the search tool needs it) and reading outside the home folder. For real use, an agent belongs in a container or VM.
 
+## Addendum: can the agent see its own page? (browser check)
+
+A reader asked after the first write-up: is there a browser test in the sandbox, or only tests in code? Until then, only code. That is a real gap: a GLSL shader is just a string to Python and to any syntax check. If it does not compile, three.js throws nothing; it logs to the browser console and the canvas stays black. Their model had edited a shader bug six times without finding it.
+
+So the sandbox got a browser. `browser_probe.py` (standard library only, about 200 lines) serves the page from a local web server, puts a measuring script in front of it and loads it in the installed Chrome, headless, inside the same `sandbox-exec` confinement as every other command.
+
+```mermaid
+flowchart TD
+    M["Qwen4 in Coder"] -->|"reads and edits"| F
+    M -->|"browser_check, only with --browser"| P
+    A["Acceptance by the harness: hidden browser test"] --> P
+    X["The model's own shell commands"] -.->|"starting a browser is blocked"| C
+
+    subgraph S["sandbox-exec: only the run folder is readable and writable"]
+        F["Run folder: index.html, css, js, three.js"]
+        P["browser_probe.py"] --> W["Local web server plus measuring script"]
+        W --> C["Headless Chrome"]
+        C -->|"loads the page"| F
+    end
+
+    C -->|"console errors and warnings, canvas colours, movement after 1 s, covered elements"| R["JSON report"]
+    R --> M
+    R --> A
+```
+
+**What the report contains, and why each part is needed.**
+
+| Measured | Catches |
+|---|---|
+| console errors and warnings, failed loads | a shader that does not compile, a deprecated three.js API |
+| number of distinct colours on the canvas | a canvas that stays black or blank |
+| share of pixels that changed after 1 s | a frozen animation: a uniform named differently in the shader and in JavaScript gives **no** error at all |
+| which element lies on top at the centre of a selector | a canvas covering the headline or the button |
+| page width at 390 px | horizontal scrolling on a phone |
+
+**Two tasks.** `shader_fix` is a finished three.js landing page with three planted faults that only a browser shows (shader does not compile, uniform name mismatch, canvas covers the button); the visible code tests are green from the start. `shader_landing` has the model build such a page from a brief, using a prepared Tavily search tool to look up the current three.js documentation.
+
+**Result** (`coder` on Splash, 4-bit Qwen4, thinking `low`, blind mode, 3 runs per task):
+
+| | Without a browser | With `browser_check` |
+|---|---|---|
+| `shader_fix` solved | 1/3 | **3/3** |
+| `shader_landing` solved | 2/3 | **3/3** |
+| Silently wrong | 3 | 0 |
+| `shader_fix`: time per run | 78 to 364 s | 41 to 50 s |
+| `shader_fix`: tokens per run | about 575k | 74k to 95k |
+
+- **The reported case reproduces.** In two `shader_fix` runs without a browser, the model handed in a page whose shader still did not compile. With the tool it read the compiler error with its line number and fixed all three causes.
+- **The model knows it is blind.** Without the tool it went looking for a browser in most runs. In a first pass it started Chrome and Edge through the shell, which opened keychain dialogs on the desktop; since then the sandbox denies browser starts for the model's own commands. In one later run it downloaded its own Chromium with `playwright-core` and built its own browser test: that is the single `shader_fix` run solved "without" a browser.
+- **The console is not enough.** The silent fault (frozen animation) only appears once the loud one (compile error) is fixed, and only a comparison of two frames shows it.
+- **"Solved" means technically sound, not well designed.** Screenshots of accepted pages show misaligned headings that no test noticed. One `shader_landing` run failed by a single pixel of canvas height.
+- Pitfalls on macOS: Chrome hangs silently on the keychain inside the sandbox without `--use-mock-keychain`; WebGL clears its buffer after drawing, so reading pixels needs `preserveDrawingBuffer`; a Chrome window is never narrower than 500 px, so the phone check loads the page in an iframe of the exact size.
+
+Small sample: three runs per cell, one model, one harness. Raw data: `results/shader-blind-coder-think-low-splash.jsonl` and `results/shader-blind-browser-coder-think-low-splash.jsonl`.
+
+**From test bench to agent.** `agent.py` takes a free task instead of a prepared one: it works on a copy in the sandbox with `Coder`, the search tool and `browser_check`, and lists the changed files. Without prepared tests, acceptance is limited to what can be checked without knowing the task: the model's own tests and every HTML page in the browser. A first run built a sourced landing page in under seven minutes; one run says nothing about reliability, and nobody checks the content.
+
 ## Proof: the web search tool built by Qwen4 works
 
 In `web_search_tool`, Qwen4 on Splash (4-bit) wrote `tools/web_search.py` itself (61 lines: argument validation, error handling) and used it in all three runs; the answers cite python.org. After the runs, the three tools were called unchanged in the sandbox with a question they had never seen ("When and where is the 2030 FIFA World Cup?") and each returned three real hits with URLs. An example: [`examples/qwen4-splash-4bit_web_search_tool/`](examples/qwen4-splash-4bit_web_search_tool/).
@@ -107,9 +165,17 @@ uv run harness.py run --suite hard --endpoint azure-haiku --harness coder --blin
 python costs.py hard-blind-coder-azure-haiku haiku
 
 uv run harness.py compare results/hard-blind-coder-splash.jsonl results/hard-blind-coder-azure-haiku.jsonl
+
+# Browser check (needs Google Chrome): the two shader tasks without and with the tool browser_check
+SPLASH_REASONING=low uv run harness.py run --endpoint splash --harness coder --blind --task shader_fix --task shader_landing --repeat 3 --label shader-blind-coder-think-low-splash
+SPLASH_REASONING=low uv run harness.py run --endpoint splash --harness coder --blind --browser --task shader_fix --task shader_landing --repeat 3 --label shader-blind-browser-coder-think-low-splash
+python browser_probe.py tasks/shader_fix/repo --select a.cta   # the probe alone, no model: shows the planted faults
+
+# Free task with the agent (search tool and browser check included)
+uv run agent.py "Baue eine Landing Page ..." --name seite --three --sources QUELLEN.md
 ```
 
-`web_search_tool` needs `TAVILY_API_KEY`, oMLX needs `LLM_API_KEY` (`.env` is read). Do not start runs in parallel: they share the GPU and distort each other's timings.
+`web_search_tool`, `shader_landing` and `agent.py` need `TAVILY_API_KEY`, oMLX needs `LLM_API_KEY` (`.env` is read). Do not start runs in parallel: they share the GPU and distort each other's timings.
 
 ## Repository layout
 
@@ -117,6 +183,8 @@ uv run harness.py compare results/hard-blind-coder-splash.jsonl results/hard-bli
 |---|---|
 | `harness.py` | own tool loop, sandbox, tasks, checks, blind scoring, CLI |
 | `pai_harness.py` | the same tasks through pydantic-ai-harness (`pai`, all `coder*` variants, Azure/Anthropic models with throttling) |
+| `browser_probe.py` | loads a page in headless Chrome and reports what only a browser sees |
+| `agent.py` | `Coder` on a free task, with search tool and browser check |
 | `costs.py` | token usage and cost per run from transcripts |
 | `tasks/` | task sets: `legacy` (test files) and `hard` (one folder per task: `task.toml`, `repo/`, `hidden/`, `solution/`) |
 | `results/*.jsonl` | one line per run with all metrics (raw data behind every number) |
@@ -129,7 +197,7 @@ Full run folders (`runs/`, ~70 MB of transcripts) are not in the repository.
 ## Caveats
 
 - Three runs per task are enough to see failure patterns, not to rank close variants; 9, 10 and 11 of 12 are within noise.
-- One machine (M1 Ultra, 64 GB), one model family, four tasks.
+- One machine (M1 Ultra, 64 GB), one model family, four tasks (plus two shader tasks in the addendum, measured with one configuration only).
 - Electricity cost is an estimate (100 W assumed), not a measurement. Claude costs are list prices computed from token counts, not yet checked against the Azure bill.
 - Model names and dates are as of December 2026.
 

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumen: Energiedaten, die sich selbst erklären</title>
+  <meta name="description" content="Lumen liest Zähler, Wechselrichter und Speicher aus und zeigt, wo ein Betrieb Strom verliert.">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="#">Lumen</a>
+    <nav aria-label="Hauptnavigation">
+      <a href="#leistungen">Leistungen</a>
+      <a href="#ablauf">Ablauf</a>
+      <a href="#kontakt">Kontakt</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="start">
+      <canvas class="hero__canvas" id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero__content">
+        <p class="eyebrow">Energiemonitoring für Betriebe</p>
+        <h1>Sehen, wo der Strom bleibt.</h1>
+        <p class="lead">Lumen liest Zähler, Wechselrichter und Speicher aus und zeigt in einer Ansicht, welche Anlage wann zu viel verbraucht.</p>
+        <div class="actions">
+          <a class="cta" href="#kontakt">Demo buchen</a>
+          <a class="link" href="#leistungen">Leistungen ansehen</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="leistungen">
+      <h2>Leistungen</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Alle Zähler in einer Ansicht</h3>
+          <p>Modbus, M-Bus und die Schnittstellen gängiger Wechselrichter, ohne eigene Hardware im Schaltschrank.</p>
+        </article>
+        <article class="card">
+          <h3>Abweichungen statt Tabellen</h3>
+          <p>Lumen lernt den normalen Verlauf jeder Anlage und meldet nur, was davon abweicht.</p>
+        </article>
+        <article class="card">
+          <h3>Bericht für das Audit</h3>
+          <p>Der Jahresbericht nach ISO 50001 entsteht aus den Messdaten, mit Quellenangabe je Zahl.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="band band--alt" id="ablauf">
+      <h2>Ablauf</h2>
+      <ol class="steps">
+        <li><strong>Woche 1:</strong> Wir binden die vorhandenen Zähler an.</li>
+        <li><strong>Woche 2:</strong> Lumen lernt den normalen Verlauf.</li>
+        <li><strong>Ab Woche 3:</strong> Sie bekommen Meldungen und den ersten Bericht.</li>
+      </ol>
+    </section>
+
+    <section class="band" id="kontakt">
+      <h2>Kontakt</h2>
+      <p>30 Minuten, Ihre Daten, keine Folien.</p>
+      <form class="contact" action="#" method="post">
+        <label>E-Mail <input type="email" name="email" autocomplete="email" required></label>
+        <button type="submit">Termin anfragen</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>© Lumen Energiedaten GmbH (Beispielseite)</p>
+  </footer>
+
+  <script type="module" src="js/hero.js"></script>
+</body>
+</html>

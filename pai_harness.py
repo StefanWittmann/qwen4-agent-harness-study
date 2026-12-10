@@ -60,8 +60,8 @@ from pydantic_ai_harness.wrap_up_at_limits import WrapUpAtLimits
 
 from pydantic import BaseModel, Field, ValidationError
 
-from harness import (CHECK, CONFINED, ENDPOINTS, PYTEST_INI, TOOLS_HINT, FinishArgs, Limits, RegisterToolArgs, RunMetrics,
-                     Task, ToolError, confine, prepare, system_prompt)
+from harness import (BROWSER_CHECK, CHECK, CONFINED, ENDPOINTS, PYTEST_INI, TOOLS_HINT, BrowserCheckArgs, FinishArgs, Limits,
+                     RegisterToolArgs, RunMetrics, Task, ToolError, confine, prepare, system_prompt)
 
 INSTRUCTIONS = (  # Aufgabensatz legacy; der Satz hard nimmt harness.SYSTEM_PROMPT
     "Du bist ein Engineering-Agent in einem Arbeitsverzeichnis und arbeitest ausschließlich über Tools.\n"
@@ -592,6 +592,14 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits, variant: 
                 raise ModelRetry(f"Tool '{name}' ist nicht registriert. Registriert: {', '.join(box.custom) or 'keines'}")
             m.custom_tool_calls += 1
             return box.call_tool(name, json.dumps(args))[0]
+
+    if task.browser_tool:
+        @agent.tool_plain(description=BROWSER_CHECK)
+        def browser_check(page: str = "index.html", width: int = 1280, height: int = 800, select: list[str] = []) -> str:
+            try:
+                return box.browser_check(BrowserCheckArgs(page=page, width=width, height=height, select=select))
+            except (ToolError, ValidationError) as exc:
+                raise ModelRetry(str(exc)) from exc
 
     with capture_run_messages() as messages:
         try:

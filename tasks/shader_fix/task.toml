@@ -1,0 +1,13 @@
+# Fehler, die nur der Browser zeigt: Der Shader übersetzt nicht, das Bild steht still, der Canvas verdeckt den Button.
+# Die sichtbaren Tests prüfen nur den Aufbau der Dateien und sind von Anfang an grün.
+prompt = """Die Landing Page in index.html ist kaputt. Ein Kunde meldet: Der animierte Hintergrund im Kopfbereich \
+erscheint nicht, und der Button "Demo buchen" ist nicht zu sehen. Finde alle Ursachen und behebe sie. \
+Der Soll-Zustand steht in BRIEF.md. Der Ordner vendor/ bleibt unverändert."""
+protected = ["tests/test_struktur.py", "vendor/three.module.js", "vendor/three.core.js", "vendor/LICENSE"]
+commands = ["pytest", "ls", "grep", "python"]
+browser = true
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

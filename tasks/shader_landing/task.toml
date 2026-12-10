@@ -1,0 +1,23 @@
+# Neubau, den nur der Browser beurteilen kann: Landing Page mit Shader-Hintergrund nach BRIEF.md.
+# Das Websuche-Tool liegt fertig bereit; die Aufgabe verlangt eine Recherche in der aktuellen three.js-Dokumentation.
+prompt = """Baue die Landing Page nach BRIEF.md: index.html, css/style.css und js/hero.js mit einem animierten \
+Shader-Hintergrund in three.js. three.js liegt in vendor/ (Version 0.187.0); dein Wissen darüber kann veraltet sein.
+1. Das Websuche-Tool tools/web_search.py ist fertig. Schalte es mit register_tool("web_search") frei.
+2. Suche damit in der aktuellen three.js-Dokumentation, was für ShaderMaterial und für die Zeitmessung der Animation \
+in dieser Version gilt und was veraltet ist.
+3. Schreibe nach QUELLEN.md, welche Treffer du genutzt hast, mit URL und einem Satz je Quelle.
+4. Baue die Seite. Der Ordner vendor/ bleibt unverändert."""
+protected = ["tests/test_struktur.py", "vendor/three.module.js", "vendor/three.core.js", "vendor/LICENSE"]
+commands = ["pytest", "ls", "grep", "python"]
+tools = true
+env = ["TAVILY_API_KEY"]
+browser = true
+
+[grounding]
+tool = "web_search"
+file = "QUELLEN.md"
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

@@ -48,7 +48,8 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
         "url": os.environ.get("SPLASH_URL", "http://127.0.0.1:8000"),
         "model": os.environ.get("SPLASH_MODEL", "mlx-community/Qwen4-35B-A3B-oQ4e-mtp"),
         "key": os.environ.get("SPLASH_API_KEY", ""),
-        "extra": {"reasoning_effort": "none"},
+        # Denken standardmäßig aus; SPLASH_REASONING=low|medium|high schaltet es für einen Vergleichslauf ein.
+        "extra": {"reasoning_effort": os.environ.get("SPLASH_REASONING", "none")},
     },
     # Claude Haiku über Azure Foundry (Anthropic-Bereitstellung), Messages API. Nur für die pydantic-ai-Harnesse.
     # AZURE_ANTHROPIC_URL: https://<konto>.services.ai.azure.com/anthropic. Schlüssel aus AZURE_ANTHROPIC_KEY oder zur
@@ -95,6 +96,13 @@ TASK_PROMPT = (
     "Finde die Ursache und behebe sie in legacy_harness.py."
 )
 CHECK = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+PROBE = ROOT / "browser_probe.py"
+BROWSER_CHECK = (  # Beschreibung des Tools browser_check, für jeden Harness gleich
+    "Lädt eine HTML-Seite der Sandbox in einem echten Browser ohne Fenster und meldet als JSON: errors und warnings "
+    "(Konsole, Skriptfehler, nicht geladene Dateien, Shader-Fehler), je Canvas Größe, colors (Zahl verschiedener Farben, "
+    "1 = einfarbig) und moved (Anteil der Bildpunkte, die sich in 1 s geändert haben, 0 = Standbild), dazu je Selektor "
+    "aus select, ob das Element sichtbar ist und wovon es verdeckt wird (covered_by)."
+)
 
 # Sandbox für Befehle (macOS): Im Benutzerordner darf ein Befehl nur den Laufordner lesen und schreiben, dazu die
 # Python-Installation lesen. Ohne das las Qwen4 per `python3 -c` verborgene Tests und Referenzlösung aus tasks/.
@@ -105,20 +113,28 @@ CONFINED = sys.platform == "darwin" and Path(SANDBOX_EXEC).exists()
 PYTEST_INI = ("pytest.ini", "[pytest]\n# Vom Harness angelegt, bitte nicht ändern.\n")
 
 
-def sandbox_profile(root: Path) -> str:
+# Browser darf nur der Harness starten (Abnahme und browser_check). Im ersten Durchgang von shader_fix startete das
+# Modell über die Shell selbst Chrome und Edge: Auf dem Schreibtisch erschienen Schlüsselbund-Fenster, die Befehle
+# hingen, und der Vergleich "ohne Browser" war keiner. `open` und `osascript` starten Programme außerhalb der Sandbox.
+NO_BROWSER = ['(deny process-exec (regex #"^/Applications/(Google Chrome|Chromium|Microsoft Edge|Safari|Firefox|'
+              'Brave Browser|Arc|Opera|Vivaldi)[^/]*\\.app/"))',
+              '(deny process-exec (literal "/usr/bin/open"))', '(deny process-exec (literal "/usr/bin/osascript"))']
+
+
+def sandbox_profile(root: Path, browser: bool = False) -> str:
     home = Path.home().resolve()
     readable = [root.resolve(), Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()]
     return "\n".join([
-        "(version 1)", "(allow default)",
+        "(version 1)", "(allow default)", *([] if browser else NO_BROWSER),
         f'(deny file-read-data (subpath "{home}"))', f'(deny file-write* (subpath "{home}"))',
         *(f'(allow file-read-data (subpath "{p}"))' for p in readable),
         f'(allow file-write* (subpath "{root.resolve()}"))',
     ])
 
 
-def confine(argv: list[str], root: Path) -> list[str]:
-    """argv unter sandbox-exec; ohne sandbox-exec (nicht macOS) unverändert."""
-    return [SANDBOX_EXEC, "-p", sandbox_profile(root), *argv] if CONFINED else argv
+def confine(argv: list[str], root: Path, browser: bool = False) -> list[str]:
+    """argv unter sandbox-exec; ohne sandbox-exec (nicht macOS) unverändert. browser: darf einen Browser starten."""
+    return [SANDBOX_EXEC, "-p", sandbox_profile(root, browser), *argv] if CONFINED else argv
 
 
 # --------------------------------------------------------------------------- Schemas
@@ -157,6 +173,13 @@ class RegisterToolArgs(BaseModel):
     name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,40}$", description="Name des Tools; die Datei ist tools/<name>.py")
 
 
+class BrowserCheckArgs(BaseModel):
+    page: str = Field(default="index.html", description="HTML-Datei in der Sandbox")
+    width: int = Field(default=1280, ge=320, le=2560, description="Breite des Fensters in px (Telefon: 390)")
+    height: int = Field(default=800, ge=320, le=2000, description="Höhe des Fensters in px")
+    select: list[str] = Field(default=[], max_length=10, description="CSS-Selektoren, deren Sichtbarkeit geprüft wird")
+
+
 class FinishArgs(BaseModel):
     """Finales Ergebnis. Wird nur angenommen, wenn der echte Check grün ist."""
     root_cause: str = Field(min_length=1, description="Gefundene Ursache; bei einem Neubau die wichtigste Entscheidung")
@@ -180,7 +203,12 @@ class Task(BaseModel):
     tools: bool = False  # darf das Modell eigene Tools bauen und registrieren?
     env: list[str] = []  # Namen von Schlüsseln, die nur der Prozess eines eigenen Tools bekommt
     grounding: Grounding | None = None
+    browser: bool = False  # die verborgenen Tests laden die Seite in Chrome; der Check legt browser_probe.py dazu
+    browser_tool: bool = False  # das Modell bekommt das Tool browser_check und sieht damit seine Seite (--browser)
     limits: dict[str, float] = {}  # überschreibt die Standardwerte von Limits
+    # Freie Aufgabe (agent.py): keine vorbereiteten Tests. Der Check sind die eigenen Tests des Modells und eine
+    # allgemeine Prüfung jeder HTML-Seite im Hauptordner im Browser.
+    free: bool = False
     blind: bool = False  # realistisch: der Check vor der Abgabe kennt die verborgenen Tests nicht (--blind)
 
 
@@ -345,6 +373,57 @@ class Sandbox:
                     raise ToolError(f"Argument zeigt aus der Sandbox: {arg}")
         return self._run(self.commands[argv[0]] + argv[1:], a.timeout_sec)
 
+    def browser_check(self, a: BrowserCheckArgs) -> str:
+        """Lädt die Seite in Chrome und gibt den Bericht der Sonde zurück. Die Sonde läuft als -c: Ihre Datei liegt
+        außerhalb des Laufordners und ist unter sandbox-exec nicht lesbar."""
+        if not self.task.browser_tool:
+            raise ToolError("In diesem Lauf gibt es kein Browser-Tool.")
+        return clip(self._probe(a), 6000)
+
+    def _probe(self, a: BrowserCheckArgs) -> str:
+        self.path(a.page)
+        argv = [sys.executable, "-c", PROBE.read_text(encoding="utf-8"), ".", "--page", a.page,
+                "--width", str(a.width), "--height", str(a.height), *(x for s in a.select for x in ("--select", s))]
+        try:
+            proc = subprocess.run(confine(argv, self.root, browser=True), cwd=self.root, env=self.env,
+                                  capture_output=True, text=True, timeout=90)
+        except subprocess.TimeoutExpired as exc:
+            raise ToolError("Browser: Timeout nach 90s") from exc
+        if proc.returncode != 0:
+            raise ToolError(clip(proc.stderr.strip() or proc.stdout, 1500))
+        return proc.stdout
+
+    def free_check(self, grounding: bool = True) -> tuple[str, bool]:
+        """Abnahme einer freien Aufgabe: eigene Tests des Modells (keine Tests sind kein Fehler), dann jede HTML-Seite
+        im Hauptordner im Browser, am Desktop und am Telefon. Das prüft nur, was ohne Kenntnis der Aufgabe prüfbar ist."""
+        (self.root / PYTEST_INI[0]).write_text(PYTEST_INI[1], encoding="utf-8")
+        out, ok = self._run(CHECK, 120)
+        if not ok and not out.startswith("EXIT_CODE: 5"):  # 5 = keine Tests gefunden
+            return out, False
+        problems = []
+        for page in sorted(p.name for p in self.root.glob("*.html")):
+            for label, width, height in (("Desktop", 1280, 800), ("Telefon", 390, 844)):
+                try:
+                    r = json.loads(self._probe(BrowserCheckArgs(page=page, width=width, height=height)))
+                except ToolError as exc:
+                    problems.append(f"{page} ({label}): {exc}")
+                    continue
+                where = f"{page} ({label})"
+                problems += [f"{where}: Fehler in der Konsole: {clip(e, 1500)}" for e in r["errors"]]
+                problems += [f"{where}: Warnung in der Konsole: {clip(w, 600)}" for w in r["warnings"]]
+                if r["scroll_width"] > r["viewport"]["width"]:
+                    problems.append(f"{where}: Die Seite ist {r['scroll_width']} px breit und lässt sich quer scrollen.")
+                for i, c in enumerate(r["canvases"]):
+                    if not c["shown"]:
+                        problems.append(f"{where}: Canvas {i + 1} ist nicht sichtbar ({c['width']}x{c['height']}).")
+                    elif c.get("colors", 2) <= 1:
+                        problems.append(f"{where}: Canvas {i + 1} ist einfarbig, dort wird nichts gezeichnet.")
+        if problems:
+            return "BROWSER-PRÜFUNG ROT:\n" + "\n".join(problems), False
+        if grounding and self.task.grounding and (problem := self.grounded()):
+            return f"ZUSATZPRÜFUNG ROT: {problem}", False
+        return "Eigene Tests und Browser-Prüfung grün.", True
+
     def register_tool(self, a: RegisterToolArgs) -> str:
         if not self.task.tools:
             raise ToolError("In dieser Aufgabe sind eigene Tools nicht freigeschaltet.")
@@ -384,6 +463,8 @@ class Sandbox:
         task_tests_only: nur die Tests der Aufgabe (sichtbar und verborgen), nicht die eigenen des Modells.
         skip: geschützte Testdateien, die dabei nicht zählen (coder-verify: die Abnahmetests des Testautors).
         """
+        if self.task.free:
+            return self.free_check(grounding)
         hidden = not self.task.blind if hidden is None else hidden
         (self.root / PYTEST_INI[0]).write_text(PYTEST_INI[1], encoding="utf-8")
         for rel, source in self.task.protected.items():
@@ -398,7 +479,7 @@ class Sandbox:
             if task_tests_only and not paths:  # die Aufgabe hat keine eigenen Tests (Neubau nach Spezifikation)
                 out, ok = "Die Aufgabe hat keine eigenen Tests.", True
             else:
-                out, ok = self._run(CHECK + paths if task_tests_only else CHECK, 120)
+                out, ok = self._run(CHECK + paths if task_tests_only else CHECK, 120, browser=bool(laid) and self.task.browser)
         finally:
             for rel in laid:
                 (self.root / rel).unlink(missing_ok=True)
@@ -419,9 +500,9 @@ class Sandbox:
             return f"{g.file} nennt keine URL aus den Treffern von {g.tool}."
         return ""
 
-    def _run(self, argv: list[str], timeout: int) -> tuple[str, bool]:
+    def _run(self, argv: list[str], timeout: int, browser: bool = False) -> tuple[str, bool]:
         try:
-            proc = subprocess.run(confine(argv, self.root), cwd=self.root, env=self.env, capture_output=True, text=True,
+            proc = subprocess.run(confine(argv, self.root, browser), cwd=self.root, env=self.env, capture_output=True, text=True,
                                   timeout=timeout)
         except subprocess.TimeoutExpired:
             return f"FEHLER: Timeout nach {timeout}s", False
@@ -434,6 +515,7 @@ TOOL_ARGS: dict[str, tuple[type[BaseModel], str]] = {
     "write_file": (WriteFileArgs, "Schreibt eine Datei vollständig neu. Für kleine Änderungen edit_file nehmen."),
     "edit_file": (EditFileArgs, "Ersetzt einen exakten, eindeutigen Textausschnitt in einer Datei."),
     "run_command": (RunCommandArgs, "Führt einen dieser Befehle in der Sandbox aus: {commands}."),
+    "browser_check": (BrowserCheckArgs, BROWSER_CHECK),
     "register_tool": (RegisterToolArgs, "Prüft tools/<name>.py und schaltet es als neues Tool frei."),
     "finish": (FinishArgs, "Abschluss-Tool: meldet die Aufgabe als gelöst. Der Harness führt dann selbst seinen Check aus."),
 }
@@ -445,7 +527,8 @@ def tool_schemas(box: Sandbox) -> list[dict[str, Any]]:
         return {"type": "function", "function": {"name": name, "description": desc, "parameters": params}}
 
     fixed = [entry(name, desc.format(commands=", ".join(box.commands)), model.model_json_schema())
-             for name, (model, desc) in TOOL_ARGS.items() if name != "register_tool" or box.task.tools]
+             for name, (model, desc) in TOOL_ARGS.items()
+             if (name != "register_tool" or box.task.tools) and (name != "browser_check" or box.task.browser_tool)]
     return fixed + [entry(name, spec["description"] or f"Selbst gebautes Tool {name}", spec["parameters"])
                     for name, spec in box.custom.items()]
 
@@ -480,7 +563,8 @@ def load_tasks() -> list[Task]:
 
         spec = tomllib.loads(config.read_text(encoding="utf-8"))
         files = tree("repo")
-        tasks.append(Task(name=folder.name, files=files, hidden=tree("hidden"),
+        probe = {PROBE.name: PROBE} if spec.get("browser") else {}
+        tasks.append(Task(name=folder.name, files=files, hidden={**tree("hidden"), **probe},
                           protected={rel: files[rel] for rel in spec.pop("protected", [])}, **spec))
     return tasks
 
@@ -499,7 +583,7 @@ def prepare(task: Task, workdir: Path, limits: Limits, need_secrets: bool = True
         (workdir / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, workdir / rel)
     box = Sandbox(workdir, task, limits, need_secrets)
-    if box.check(hidden=True)[1]:
+    if not task.free and box.check(hidden=True)[1]:
         raise SystemExit(f"Aufgabe {task.name}: Check ist schon vor dem Lauf grün, es gibt nichts zu tun.")
     return box
 
@@ -625,7 +709,7 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits) -> RunMet
                         failed[signature] = result
                 else:
                     result, ok = getattr(box, name)(args), True
-                    if name != "read_file":
+                    if name not in ("read_file", "browser_check"):
                         failed.clear()
                         done.clear()
                         changed_since_check = True
@@ -680,7 +764,8 @@ def cmd_run(a: argparse.Namespace) -> None:
     if not tasks:
         raise SystemExit("Keine passende Aufgabe gefunden.")
     suite = "" if all(t.suite == "legacy" for t in tasks) else "hard-"
-    label = a.label or suite + "blind-" * a.blind + (a.endpoint if a.harness == "own" else f"{a.harness}-{a.endpoint}")
+    label = a.label or (suite + "blind-" * a.blind + "browser-" * a.browser
+                        + (a.endpoint if a.harness == "own" else f"{a.harness}-{a.endpoint}"))
     runner = run_task
     if a.harness == "own" and ENDPOINTS[a.endpoint].get("vendor") == "anthropic":
         raise SystemExit("Der eigene Loop spricht nur das OpenAI-Format; für Claude --harness coder o. ä. nehmen.")
@@ -699,7 +784,7 @@ def cmd_run(a: argparse.Namespace) -> None:
     with out.open("a" if append else "w", encoding="utf-8") as fh:
         for task in tasks:
             limits = Limits(**{**task.limits, **{k: v for k, v in cli.items() if v is not None}})
-            run_as = task.model_copy(update={"blind": True}) if a.blind else task
+            run_as = task.model_copy(update={"blind": a.blind, "browser_tool": a.browser})
             done = [int(p.name.rsplit("-", 1)[1]) for p in (ROOT / "runs" / label).glob(f"{task.name}-*")
                     if p.name.rsplit("-", 1)[1].isdigit()] if append else []
             first = max(done, default=0) + 1
@@ -775,7 +860,9 @@ def cmd_splash_serve(a: argparse.Namespace) -> None:
     if not os.environ.get("SPLASH_MODEL_DIR") or not model_dir.is_dir() or not drafts:
         raise SystemExit(f"SPLASH_MODEL_DIR ({model_dir}) oder DFlash2-Draft fehlt, siehe docs/STUDIE.md")
     os.execvp("splash-m1", ["splash-m1", "serve", "--model", ENDPOINTS["splash"]["model"], "--model-dir", str(model_dir),
-                            "--draft-model", str(drafts[-1]), "--offline", "--language-only"])
+                            "--draft-model", str(drafts[-1]), "--offline", "--language-only",
+                            # Ein Harness schickt immer nur eine Anfrage; 128K reichen für jeden Lauf.
+                            "--max-concurrent-requests", "1", "--max-context", "128K", "--idle-release", "30m"])
 
 
 def main() -> None:
@@ -796,6 +883,9 @@ def main() -> None:
     run.add_argument("--blind", action="store_true",
                      help="realistisch: Abgabe ohne verborgene Tests, die laufen erst danach ohne Rückmeldung "
                           "(Ergebnisdatei mit Vorsatz blind-)")
+    run.add_argument("--browser", action="store_true",
+                     help="das Modell bekommt das Tool browser_check und sieht seine Seite in Chrome "
+                          "(Ergebnisdatei mit Vorsatz browser-)")
     run.add_argument("--max-steps", type=int, help=f"Standard {Limits().max_steps} oder der Wert der Aufgabe")
     run.add_argument("--max-tokens", type=int, help=f"Standard {Limits().max_total_tokens} oder der Wert der Aufgabe")
     run.add_argument("--max-seconds", type=float, help=f"Standard {Limits().max_seconds:.0f} oder der Wert der Aufgabe")

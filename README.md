@@ -194,6 +194,27 @@ uv run agent.py "Baue eine Landing Page ..." --name seite --three --sources QUEL
 
 Full run folders (`runs/`, ~70 MB of transcripts) are not in the repository.
 
+## Addendum: a second model and Splash vs oMLX on the same day (2026-12-12)
+
+Plain `coder`, `--blind`, 3 runs each, tasks `config_report`, `logstats`, `shop_totals` (`web_search_tool` left out:
+no Tavily key set). Inkling 2 Mini ran as the Unsloth GGUF `UD-Q4_K_M` on `splash-m1` 1.7.7 with its DFlash2 draft;
+it always thinks (lowest level `minimal`). oMLX 0.8.5 ran the same Qwen4 `oQ4e-mtp` weights as Splash.
+
+| Model, server, thinking | Solved | Silently wrong | s/run | Tokens/run | Steps |
+|---|---|---|---|---|---|
+| Inkling 2 Mini, Splash, `minimal` | 9/9 | 0 | 43 | 47k | 7.0 |
+| Inkling 2 Mini, Splash, `low` | 9/9 | 0 | 42 | 41k | 6.6 |
+| Qwen4 4-bit, Splash, off | 9/9 | 0 | 44 | 97k | 12.0 |
+| Qwen4 4-bit, Splash, `low` | 9/9 | 0 | 42 | 53k | 8.0 |
+| Qwen4 4-bit, **oMLX**, off | 8/9 | 1 | **83** | 187k | 16.1 |
+
+- **Splash vs oMLX:** the same weights take almost twice as long per run on oMLX, with one silently wrong result.
+  Decode speed is about equal; the gap is time to first token and prompt processing, which an agent pays every step.
+- **Inkling vs Qwen4:** a tie on these tasks. Qwen4 processes prompts faster but, without thinking, needs almost
+  twice the steps; Inkling gets there in about seven.
+
+Details in [`docs/STUDIE.md`](docs/STUDIE.md) (German).
+
 ## Caveats
 
 - Three runs per task are enough to see failure patterns, not to rank close variants; 9, 10 and 11 of 12 are within noise.

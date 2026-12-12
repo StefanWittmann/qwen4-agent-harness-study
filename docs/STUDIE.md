@@ -359,6 +359,36 @@ Bis hierhin lief Qwen4 immer ohne Denken (`reasoning_effort="none"`). Für diese
 
 Befund: Die Lücke zu Claude Haiku schließt nicht mehr Harness-Logik, sondern ein wenig Denken des Modells selbst.
 
+### Nachtrag: Inkling 2 Mini und Splash gegen oMLX am selben Tag (12. Dezember 2026)
+
+Zwei Fragen, mit `coder` wie ausgeliefert, blindem Modus, drei Wiederholungen und Sandbox: Wie schlägt sich ein
+zweites Modell derselben Klasse, und wie groß ist der Abstand zwischen Splash und oMLX bei denselben Gewichten, wenn
+beide am selben Tag laufen? Gemessen wurden nur `config_report`, `logstats` und `shop_totals`; `web_search_tool`
+fehlt, weil kein `TAVILY_API_KEY` gesetzt war. Inkling 2 Mini (Thinking Machines Lab, Mixture-of-Experts, etwa
+3,4 Mrd. aktive Parameter laut Modellkarte) lief als Unsloth-GGUF `UD-Q4_K_M` auf `splash-m1` 1.7.7 mit dem
+DFlash2-Draft `incoai/Inkling-2-Mini-DFlash2`, den Splash selbst wählt. Inkling denkt immer; Splash bietet die Stufen
+`minimal` bis `xhigh`, „aus“ gibt es nicht. oMLX war 0.8.5 mit `Qwen4-35B-A3B-oQ4e-mtp`, Denken aus.
+
+| Modell, Server, Denken | gelöst | still falsch | s/Lauf | Tokens/Lauf | Schritte | `config_report` | `logstats` | `shop_totals` |
+|---|---|---|---|---|---|---|---|---|
+| Inkling 2 Mini, Splash, `minimal` | 9/9 | 0 | 43 | 47k | 7,0 | 3/3, 33 s | 3/3, 74 s | 3/3, 20 s |
+| Inkling 2 Mini, Splash, `low` | 9/9 | 0 | 42 | 41k | 6,6 | 3/3, 32 s | 3/3, 72 s | 3/3, 23 s |
+| Qwen4 4 Bit, Splash, aus | 9/9 | 0 | 44 | 97k | 12,0 | 3/3, 24 s | 3/3, 80 s | 3/3, 30 s |
+| Qwen4 4 Bit, Splash, `low` | 9/9 | 0 | 42 | 53k | 8,0 | 3/3, 28 s | 3/3, 78 s | 3/3, 20 s |
+| Qwen4 4 Bit, oMLX, aus | 8/9 | 1 | 83 | 187k | 16,1 | 3/3, 45 s | 3/3, 164 s | 2/3, 38 s |
+
+- **Splash gegen oMLX:** Dieselben Gewichte brauchen auf oMLX fast doppelt so lange je Lauf (83 gegen 44 s), und ein
+  `shop_totals`-Lauf wurde still falsch angenommen. Beim reinen Schreiben sind beide Server etwa gleich schnell
+  (`bench.py`: 72 gegen 75 Token/s bei 512 Token); der Abstand kommt aus dem ersten Token und dem Einlesen, das ein
+  Agent bei jedem Schritt bezahlt (0,29 gegen 0,13 s bei kurzer, 4,8 gegen 3,3 s bei 6k Token Eingabe).
+- **Inkling gegen Qwen4:** gleich viele Lösungen, gleiche Zeit. Qwen4 rechnet schneller (Einlesen etwa 1,5-fach),
+  braucht ohne Denken aber fast doppelt so viele Schritte und Tokens; Inkling kommt mit sieben Schritten aus.
+- **Einordnung:** drei Aufgaben, drei Wiederholungen; die Gleichstände sagen nur, dass beide Modelle diese Aufgaben
+  zuverlässig lösen. Der Abstand Splash–oMLX ist dagegen deutlich und deckt sich mit der Messung vom 8. Dezember.
+
+Dateien: `results/blind-coder-inkling-think-{minimal,low}-splash.jsonl`,
+`results/blind-coder-qwen4-think-{none,low}-splash.jsonl`, `results/blind-coder-omlx-qwen4.jsonl`.
+
 ### Beobachtungen zu hard
 
 - **Die Aufgaben trennen jetzt:** Statt 100 % überall gibt es Fehlschläge, und sie haben verschiedene Ursachen.

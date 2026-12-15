@@ -121,9 +121,13 @@ NO_BROWSER = ['(deny process-exec (regex #"^/Applications/(Google Chrome|Chromiu
               '(deny process-exec (literal "/usr/bin/open"))', '(deny process-exec (literal "/usr/bin/osascript"))']
 
 
+# PowerShell-Module des Benutzers (Pester für die PowerShell-Aufgaben): lesbar in der Sandbox, sonst nichts im Home.
+PS_MODULES = Path.home() / ".local" / "share" / "powershell" / "Modules"
+
+
 def sandbox_profile(root: Path, browser: bool = False) -> str:
     home = Path.home().resolve()
-    readable = [root.resolve(), Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()]
+    readable = [root.resolve(), Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve(), PS_MODULES.resolve()]
     return "\n".join([
         "(version 1)", "(allow default)", *([] if browser else NO_BROWSER),
         f'(deny file-read-data (subpath "{home}"))', f'(deny file-write* (subpath "{home}"))',
@@ -305,7 +309,8 @@ class Sandbox:
     def __init__(self, root: Path, task: Task, limits: Limits, need_secrets: bool = True):
         self.root, self.task, self.limits = root.resolve(), task, limits
         self.commands = {c: self.COMMANDS[c] for c in task.commands}
-        self.env = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.root), "PYTHONDONTWRITEBYTECODE": "1"}
+        self.env = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.root), "PYTHONDONTWRITEBYTECODE": "1",
+                    "PSModulePath": str(PS_MODULES)}
         self.secrets = {n: secret(n, need_secrets) for n in task.env}
         self.custom: dict[str, dict[str, Any]] = {}  # registrierte eigene Tools: Name -> Beschreibung und Schema
         self.custom_log: list[dict[str, Any]] = []  # jeder Aufruf eines eigenen Tools, ungekürzt

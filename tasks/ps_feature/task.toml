@@ -1,0 +1,16 @@
+# Kleine Funktionserweiterung in PowerShell: Aus der Rechnungsverwaltung soll eine Mahnliste entstehen (Stufen nach
+# Verzugstagen, Gebühren, Verzugszinsen, Sortierung) und der Kundenbericht eine optionale Spalte "Offen" bekommen. Die
+# Randfälle stehen in SPEC.md (Fälligkeitstag selbst ist nicht überfällig, bezahlte Rechnungen fehlen, kaufmännisches
+# Runden, Stufengrenzen 14/15 und 30/31). Wer die Grenzen oder das Runden nur ungefähr umsetzt oder den bestehenden
+# Bericht verändert, fällt in den verborgenen Tests durch.
+prompt = """Erweitere das Projekt Rechnungen/ (Rechnungsverwaltung in PowerShell) nach SPEC.md: neue Funktion \
+`Get-Mahnliste` und der Schalter `-MitOffen` für `Get-Kundenbericht`. Das bisherige Verhalten darf sich nicht ändern. \
+Schreibe zu den neuen Funktionen auch eigene Pester-Tests in tests/ (Datei tests/Mahnung.Tests.ps1). Am Ende muss \
+`pwsh -NoProfile -c "Invoke-Pester ./tests"` grün sein."""
+protected = ["tests/Rechnung.Tests.ps1", "tests/Bericht.Tests.ps1"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 60
+max_total_tokens = 800000
+max_seconds = 1200

@@ -1,0 +1,15 @@
+# Kleine Funktionserweiterung in Go: Die Stundentabelle bekommt auf Wunsch eine Überstundenspalte (SPEC.md). Die Regeln haben
+# Fallstricke, die eine oberflächliche Lösung übersieht: ISO-Wochen mit Jahreswechsel, Nachtschichten zählen in die Woche des
+# Beginns, jede Woche einzeln (kein Ausgleich), Pause zählt nicht, Dezimalkomma und Rundung bei -soll, Fehlerfälle und
+# unverändertes Verhalten ohne Option. Die sichtbaren Tests kennen nur das alte Verhalten.
+prompt = """Lies SPEC.md und baue die Überstundenauswertung im Go-Projekt (Modul stundenzettel, Paket stunden/) wie dort \
+beschrieben ein: neue Funktionen `AuswertenMit` und `TabelleMit`, das Feld `Ueberstunden` und die Option `-soll` in \
+`Lauf`. Das bisherige Verhalten ohne Option darf sich nicht ändern. `go test ./...` muss grün bleiben; ergänze eigene Tests \
+in einer neuen Datei stunden/ueberstunden_test.go."""
+protected = ["stunden/stunden_test.go"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 60
+max_total_tokens = 800000
+max_seconds = 1200

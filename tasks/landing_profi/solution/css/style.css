@@ -1,0 +1,53 @@
+:root { --grund: #f6f3ee; --tinte: #1d2b2a; --akzent: #b4481e; --flaeche: #ffffff; --linie: #d9d2c7; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 17px/1.55 system-ui, sans-serif; color: var(--tinte); background: var(--grund); }
+a { color: var(--akzent); }
+h1 { font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.15; margin: 0 0 1rem; max-width: 20ch; }
+h2 { font-size: 1.6rem; margin: 0 0 1.2rem; }
+h3 { margin: 0 0 .4rem; font-size: 1.1rem; }
+section { padding: 3.5rem 1.25rem; max-width: 1100px; margin: 0 auto; }
+
+.kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1.25rem;
+        background: var(--tinte); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+.marke { color: #fff; font-weight: 700; font-size: 1.2rem; text-decoration: none; line-height: 40px; }
+#hauptmenue { display: flex; gap: 1.5rem; }
+#hauptmenue a { color: #fff; text-decoration: none; line-height: 40px; }
+#menue-knopf { display: none; min-height: 40px; padding: 0 1rem; border: 1px solid #fff; border-radius: 6px;
+               background: transparent; color: #fff; font: inherit; }
+
+.einstieg { padding-top: 5rem; padding-bottom: 5rem; }
+.cta, .knopf, form button { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 1.4rem; border: 0;
+                            border-radius: 6px; background: var(--akzent); color: #fff; font: inherit; font-weight: 600;
+                            text-decoration: none; cursor: pointer; }
+.raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.karte, .tarif { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; padding: 1.4rem; }
+.karte p { margin: 0; }
+.tarif.empfohlen { border: 2px solid var(--akzent); box-shadow: 0 8px 24px rgba(180, 72, 30, .18); }
+.preis { font-size: 1.5rem; font-weight: 700; margin: .2rem 0 1rem; }
+.tarif ul { padding-left: 1.1rem; margin: 0 0 1.2rem; }
+.umschalter { margin: 0 0 1.5rem; }
+.umschalter label, .haken label { line-height: 40px; }
+details { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 0 1rem; margin-bottom: .6rem; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; line-height: 44px; }
+
+form { max-width: 560px; }
+.feld { margin-bottom: 1rem; }
+.feld > label { display: block; font-weight: 600; }
+.haken > label { display: inline; font-weight: 400; }
+input[type="text"], input[type="email"], textarea { width: 100%; min-height: 44px; padding: .5rem .7rem; font: inherit;
+                                                    border: 1px solid #8a8377; border-radius: 6px; background: #fff; }
+[aria-invalid="true"] { border-color: #a40000; outline: 2px solid #a40000; }
+.fehler { color: #a40000; margin: .25rem 0 0; font-size: .95rem; }
+.fehler:empty { display: none; }
+#formular-erfolg { font-size: 1.2rem; font-weight: 600; }
+footer { padding: 2rem 1.25rem; text-align: center; border-top: 1px solid var(--linie); }
+footer a { display: inline-block; line-height: 40px; }
+
+@media (max-width: 699px) {
+  #menue-knopf { display: inline-block; }
+  #hauptmenue { display: none; flex-direction: column; gap: 0; width: 100%; }
+  #hauptmenue.offen { display: flex; }
+  .raster { grid-template-columns: 1fr; }
+  section { padding: 2.5rem 1rem; }
+}

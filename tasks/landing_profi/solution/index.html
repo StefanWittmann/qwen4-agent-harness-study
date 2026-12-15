@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taktwerk – Zeiterfassung für Handwerksbetriebe</title>
+  <meta name="description" content="Taktwerk: Stunden am Handy stempeln, Baustellen zuordnen und am Monatsende eine saubere Lohnliste für den Handwerksbetrieb.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="kopf">
+    <a class="marke" href="#top">Taktwerk</a>
+    <button id="menue-knopf" type="button" aria-controls="hauptmenue" aria-expanded="false">Menü</button>
+    <nav id="hauptmenue" aria-label="Hauptmenü">
+      <a href="#funktionen">Funktionen</a>
+      <a href="#preise">Preise</a>
+      <a href="#faq">Fragen</a>
+      <a href="#kontakt">Kontakt</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="einstieg">
+      <h1>Die Stunden Ihrer Leute stimmen, ohne Zettel und ohne Nachfragen.</h1>
+      <p>Taktwerk ist die Zeiterfassung für Betriebe mit 3 bis 50 Beschäftigten: stempeln am Handy, Baustelle wählen, fertig.</p>
+      <a class="cta" href="#kontakt">Vorführung anfragen</a>
+    </section>
+
+    <section id="funktionen">
+      <h2>Was Taktwerk erledigt</h2>
+      <div class="raster">
+        <article class="karte"><h3>Stempeln am Handy</h3><p>Ein Tipp beim Kommen, ein Tipp beim Gehen. Mehr braucht es auf der Baustelle nicht.</p></article>
+        <article class="karte"><h3>Baustellen zuordnen</h3><p>Jede Stunde landet auf dem richtigen Auftrag. Die Nachkalkulation rechnet mit echten Zahlen.</p></article>
+        <article class="karte"><h3>Pausen und Überstunden</h3><p>Pausenregeln und Zuschläge legen Sie einmal fest. Taktwerk rechnet sie jeden Tag mit.</p></article>
+        <article class="karte"><h3>Urlaub und Krankheit</h3><p>Anträge kommen per Handy, die Übersicht zeigt, wer wann fehlt.</p></article>
+        <article class="karte"><h3>Export für die Lohnbuchhaltung</h3><p>Am Monatsende eine Datei für Ihr Lohnbüro, in dem Format, das es schon kennt.</p></article>
+        <article class="karte"><h3>Arbeiten ohne Netz</h3><p>Im Keller und auf dem Dach wird weiter gestempelt. Übertragen wird, sobald wieder Empfang da ist.</p></article>
+      </div>
+    </section>
+
+    <section id="preise">
+      <h2>Preise</h2>
+      <p class="umschalter"><input type="checkbox" id="abrechnung-jaehrlich"> <label for="abrechnung-jaehrlich">Jährlich zahlen (zwei Monate geschenkt)</label></p>
+      <div class="raster">
+        <article class="tarif" data-tarif="start">
+          <h3>Start</h3><p class="preis">9 € pro Monat</p>
+          <ul><li>bis 5 Beschäftigte</li><li>Stempeln am Handy</li><li>Monatsübersicht</li></ul>
+          <a class="knopf" href="#kontakt">Start anfragen</a>
+        </article>
+        <article class="tarif empfohlen" data-tarif="team">
+          <h3>Team</h3><p class="preis">19 € pro Monat</p>
+          <ul><li>bis 20 Beschäftigte</li><li>Baustellen und Aufträge</li><li>Export für das Lohnbüro</li></ul>
+          <a class="knopf" href="#kontakt">Team anfragen</a>
+        </article>
+        <article class="tarif" data-tarif="betrieb">
+          <h3>Betrieb</h3><p class="preis">49 € pro Monat</p>
+          <ul><li>bis 50 Beschäftigte</li><li>Urlaub und Krankheit</li><li>Einrichtung durch uns</li></ul>
+          <a class="knopf" href="#kontakt">Betrieb anfragen</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2>Fragen</h2>
+      <details><summary>Brauchen meine Leute ein Diensthandy?</summary><p>Nein. Taktwerk läuft auf jedem Telefon der letzten sechs Jahre.</p></details>
+      <details><summary>Was passiert ohne Empfang?</summary><p>Die Zeiten bleiben auf dem Telefon und werden später übertragen.</p></details>
+      <details><summary>Wie kommen die Stunden zum Lohnbüro?</summary><p>Als Datei im Format Ihres Lohnprogramms, auf Wunsch jeden Monat automatisch.</p></details>
+      <details><summary>Kann ich monatlich kündigen?</summary><p>Ja, bei monatlicher Zahlung zum Ende jedes Monats.</p></details>
+    </section>
+
+    <section id="kontakt">
+      <h2>Vorführung anfragen</h2>
+      <form id="kontaktformular" novalidate>
+        <div class="feld"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name"><p class="fehler" id="fehler-name"></p></div>
+        <div class="feld"><label for="email">E-Mail</label><input id="email" name="email" type="email" autocomplete="email"><p class="fehler" id="fehler-email"></p></div>
+        <div class="feld"><label for="nachricht">Nachricht</label><textarea id="nachricht" name="nachricht" rows="5"></textarea><p class="fehler" id="fehler-nachricht"></p></div>
+        <div class="feld haken"><input id="datenschutz" name="datenschutz" type="checkbox"> <label for="datenschutz">Ich bin mit der Verarbeitung meiner Angaben einverstanden.</label><p class="fehler" id="fehler-datenschutz"></p></div>
+        <button type="submit">Anfrage senden</button>
+      </form>
+      <p id="formular-erfolg" hidden></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Taktwerk · <a href="#impressum" id="impressum">Impressum</a></p>
+  </footer>
+  <script src="js/main.js"></script>
+</body>
+</html>

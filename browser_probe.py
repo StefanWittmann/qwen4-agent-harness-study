@@ -97,6 +97,8 @@ MEASURE = r"""
         return { ...out, readable: true, colors: colors.size, moved: +(moved / (N * N)).toFixed(3) };
       }),
       selected: __SELECT__.map(selected) };
+    // Eigenes Skript der Abnahme (act): darf klicken und tippen, sein Rückgabewert steht im Bericht unter act.
+    try { report.act = await (async () => { __ACT__ })(); } catch (e) { report.act_error = String((e && e.stack) || e); }
     await fetch('__REPORT__', { method: 'POST', body: JSON.stringify(report) });
   }
   if (document.readyState === 'complete') measure(); else addEventListener('load', measure);
@@ -116,17 +118,20 @@ def chrome_binary() -> str:
 
 
 def probe(folder: Path | str, page: str = "index.html", width: int = 1280, height: int = 800,
-          select: tuple[str, ...] = (), settle_ms: int = 700, wait_ms: int = 1000, timeout: float = 30) -> dict[str, Any]:
+          select: tuple[str, ...] = (), settle_ms: int = 700, wait_ms: int = 1000, timeout: float = 30,
+          act: str = "") -> dict[str, Any]:
     """Lädt folder/page in Chrome und gibt den Bericht des Messskripts zurück.
 
     errors/warnings: Konsole, Skriptfehler, nicht geladene Dateien. canvases: Größe, Farbenzahl und Bewegung je
     Canvas. selected: je CSS-Selektor, ob das Element da, sichtbar und nicht verdeckt ist.
+    act: JavaScript (Rumpf einer async-Funktion), das nach dem Messen in der Seite läuft; es kann `wait(ms)`,
+    `box(el)` und `selected(sel)` nutzen. Sein Rückgabewert steht im Bericht unter `act`, ein Fehler unter `act_error`.
     """
     folder = Path(folder).resolve()
     if not (folder / page).is_file():
         raise ProbeError(f"{page} fehlt.")
     script = (MEASURE.replace("__SETTLE__", str(settle_ms)).replace("__WAIT__", str(wait_ms))
-              .replace("__SELECT__", json.dumps(list(select))).replace("__REPORT__", REPORT))
+              .replace("__SELECT__", json.dumps(list(select))).replace("__REPORT__", REPORT).replace("__ACT__", act))
     # Die Seite läuft in einem Rahmen mit genau der gewünschten Größe: Ein Chrome-Fenster wird nie schmaler als
     # 500 px, und seine Höhe schließt die Fensterleiste ein. Im Rahmen stimmen Breite, Höhe und Media Queries.
     frame = (f'<!doctype html><title>Sonde</title><body style="margin:0"><iframe src="/{page}" '

@@ -1,0 +1,9 @@
+[
+  {"raum": "Atelier", "von": "09:00", "bis": "12:00", "titel": "Workshop Druckgrafik"},
+  {"raum": "Atelier", "von": "10:00", "bis": "11:00", "titel": "Fototermin im Workshop"},
+  {"raum": "Atelier", "von": "14:00", "bis": "15:30", "titel": "Mappenberatung"},
+  {"raum": "Saal", "von": "08:00", "bis": "10:00", "titel": "Chorprobe"},
+  {"raum": "Saal", "von": "10:00", "bis": "12:30", "titel": "Vortrag"},
+  {"raum": "Saal", "von": "16:00", "bis": "18:00", "titel": "Tanzkurs"},
+  {"raum": "Werkstatt", "von": "13:00", "bis": "17:00", "titel": "Holzkurs"}
+]

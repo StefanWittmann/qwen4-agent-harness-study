@@ -1,0 +1,22 @@
+Mahnbericht zum 01.12.2026
+
+M-1001 Anna K. (erwachsen)
+  D-001 Reise zum Mond: 19 Tage, 15,00 €
+  B-001 Wölfe im Schnee: 10 Tage, 2,50 €
+  Summe: 17,50 €
+
+M-1002 Jonas B. (kind)
+  S-001 Burgenbau: 9 Tage, 4,50 €
+  Summe: 2,20 €
+
+M-1004 Lukas S. (erwachsen)
+  Z-001 Natur heute 11/2026: 1 Tag, 0,00 €
+  Summe: 0,00 €
+
+M-1006 Sven H. (erwachsen)
+  D-002 Das Geheimnis der Mühle: 3 Tage, 3,00 €
+  Summe: 3,00 €
+
+Überfällige Medien: 5
+Offene Ausleihen: 8
+Gebühren gesamt: 22,70 €

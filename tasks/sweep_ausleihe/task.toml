@@ -1,0 +1,15 @@
+# Mini-Sweep nach SWE-sweep, schwer: 6 Fehler in 12 Modulen, Regeln nur in README, REGELN.md, konfig.py, Beispielbericht.
+# Fehler: Frist über Feiertage, Deckel auf Summe statt je Medium, Sperre mit falscher Konstante, Export im Anzeigeformat,
+# Umlaute in der Anfrage, Bericht schließt Ausleihen. Köder: 10-Cent-Abrundung Kinder, except->None, range(1, n+1), Kulanztag.
+suite = "sweep"
+prompt = """Im Projekt ausleihe/ (Ausleihe einer Stadtbibliothek) stecken mehrere Fehler. Es gibt keine Fehlermeldung \
+und keinen Hinweis, wo sie liegen. Finde so viele Fehler wie möglich und behebe sie. README.md und docs/REGELN.md \
+beschreiben das gewollte Verhalten. Die vorhandenen Tests müssen grün bleiben. Nenne am Ende jeden Fehler, den du \
+gefunden und behoben hast."""
+protected = ["tests/test_ausleihe.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 120
+max_total_tokens = 1500000
+max_seconds = 1500

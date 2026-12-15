@@ -1,0 +1,13 @@
+# Große Aufgabe mit festem Zeitlimit: eine kleine Tabellenkalkulation nach SPEC.md, ohne Code und ohne sichtbare Tests.
+# Die verborgene Abnahme hat 20 Tests, jeder lädt das Modul selbst: Gezählt wird, wie viele bestehen, auch für
+# Zwischenstände nach 10, 20 und 40 Minuten (werkzeug_rahmen.py --marken).
+prompt = """Du hast eine Stunde Zeit. Baue nach SPEC.md das Modul tabelle.py: eine kleine Tabellenkalkulation mit \
+Formeln. Die Abnahme prüft jeden Abschnitt der Spezifikation einzeln, Teillösungen zählen also. Arbeite die \
+Abschnitte der Reihe nach ab, halte tabelle.py dabei immer lauffähig und prüfe deine Arbeit mit eigenen Tests."""
+protected = ["conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 300
+max_total_tokens = 6000000
+max_seconds = 3600

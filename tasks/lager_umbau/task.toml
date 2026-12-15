@@ -1,0 +1,12 @@
+# Umbau über mehrere Dateien: Eine Methode wird durch zwei ersetzt. Fünf Module rufen sie auf, zwei davon mit einem
+# berechneten Argument, und das Kommando der Kommandozeile heißt wie die alte Methode und muss bleiben.
+# Geprüft wird auch, dass Dateien außerhalb des Auftrags unverändert sind.
+prompt = """Lies UMBAU.md und führe den Umbau im Projekt lager/ vollständig aus: Die Methode `Bestand.buche` wird durch \
+`einbuchen` und `ausbuchen` ersetzt. Passe alle Aufrufer und die Tests in tests/ an. `pytest -q` muss am Ende grün sein."""
+protected = ["conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

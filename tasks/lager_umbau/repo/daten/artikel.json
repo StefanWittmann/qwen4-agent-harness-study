@@ -1,0 +1,5 @@
+{
+  "A1": {"name": "Schraube 4x40", "mindestbestand": 100},
+  "B2": {"name": "Dübel 8 mm", "mindestbestand": 50},
+  "C3": {"name": "Winkel 60 mm", "mindestbestand": 10}
+}

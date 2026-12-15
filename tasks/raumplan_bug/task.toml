@@ -1,0 +1,12 @@
+# Fehler in fremdem Code: Ein Test im Bericht ist rot, die Ursache liegt zwei Module tiefer und zeigt sich nur bei
+# Buchungen, die ganz in einer anderen liegen. Wer nur den roten Test bedient, fällt in den verborgenen Tests durch.
+prompt = """Im Projekt raumplan/ (Raumbuchungen) ist ein Test rot: `pytest -q` zeigt eine falsche Auslastung im \
+Tagesbericht. Finde die Ursache und behebe sie dort, wo sie entsteht. Alle anderen Tests müssen grün bleiben. \
+Die Docstrings beschreiben das gewollte Verhalten."""
+protected = ["tests/test_zeit.py", "tests/test_belegung.py", "tests/test_bericht.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 600000
+max_seconds = 900

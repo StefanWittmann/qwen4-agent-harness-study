@@ -1,0 +1,14 @@
+# Landing Page nach einem ausführlichen Auftrag (BRIEF.md), von null, ohne Framework und ohne Dateien aus dem Netz.
+# Die verborgene Abnahme lädt die Seite in Chrome und bedient sie: Menü am Telefon, Preisumschalter, Fragen,
+# Formular mit Fehlermeldungen und Erfolg. Keine sichtbaren Tests.
+prompt = """Baue die Landing Page nach BRIEF.md: index.html, css/style.css und js/main.js. Halte dich genau an die \
+dort genannten IDs, Klassen und Texte, denn die Abnahme bedient die Seite im Browser über diese Namen. \
+Kein Framework, keine Dateien aus dem Netz."""
+protected = ["conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+browser = true
+
+[limits]
+max_steps = 60
+max_total_tokens = 1500000
+max_seconds = 1800

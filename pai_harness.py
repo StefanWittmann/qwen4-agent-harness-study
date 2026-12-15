@@ -397,6 +397,8 @@ def capabilities(variant: str, workdir: Path, limits: Limits, task: Task) -> lis
         (CODER_EXTRA_FREE if task.free else CODER_EXTRA_HARD) + (TOOLS_HINT.format(use=USE_TOOL) if task.tools else ""))
     if variant == "coder":
         return [workspace, Coder(instructions=extra, repo_context=False)]
+    if variant == "coder-rein":  # Vergleich mit fertigen Werkzeugen: Coder ab Werk, ohne Zusatz und ohne Abgabe-Prüfung
+        return [workspace, Coder(repo_context=False)]
     if variant in ("coder-tuned", "coder-verify", "verify-author"):
         checkpoints = [SubmitCheckpoints()] if variant == "coder-verify" else []
         if variant == "coder-verify":
@@ -527,6 +529,8 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits, variant: 
     m = RunMetrics(harness=variant, task=task.name, endpoint=endpoint, model=ep["model"], confined=CONFINED)
     model = make_model(ep)
     settings = {"temperature": 0.2, "max_tokens": limits.max_output_tokens, "extra_body": ep["extra"]}
+    if os.environ.get("CODER_OHNE_TEMPERATUR"):  # Vergleich mit fertigen Werkzeugen, die keine Temperatur schicken
+        del settings["temperature"]
     start = time.perf_counter()
     limited0, paced0 = RATE_LIMITED["count"], PACER.waited
     helpers: dict[str, list] = {}  # Verlauf des Testautors, am Ende neben transcript.json
@@ -551,7 +555,7 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits, variant: 
         instructions = INSTRUCTIONS if task.suite == "legacy" else system_prompt(task, USE_TOOL)
 
     agent = Agent(
-        model, output_type=FinishArgs, instructions=instructions,
+        model, output_type=str if variant == "coder-rein" else FinishArgs, instructions=instructions,
         retries=10, model_settings=settings, capabilities=capabilities(variant, workdir, limits, task),
     )
 
@@ -564,7 +568,6 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits, variant: 
                     and ctx.usage.requests >= ctx.usage_limits.request_limit)
         return last or time.perf_counter() - start > limits.max_seconds - 60
 
-    @agent.output_validator
     async def verify(ctx: RunContext[Any], report: FinishArgs) -> FinishArgs:
         # coder-verify: Abnahme nur über die Tests der Aufgabe; Abnahmetests und eigene Tests sind ein Hinweis.
         output, green = box.check(task_tests_only=variant == "coder-verify", skip=(ACCEPTANCE,))
@@ -585,6 +588,9 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits, variant: 
                 end_red["hit"] = True
                 raise ModelRetry("Nicht angenommen: Abnahmetests sind am Ende des Budgets noch rot.")
         return report
+
+    if variant != "coder-rein":  # coder-rein endet wie opencode und Claude Code, wann das Modell will
+        agent.output_validator(verify)
 
     if task.tools:  # selbst gebaute Tools: hier über zwei feste Tools, der eigene Loop hängt sie direkt an die Tool-Liste
         @agent.tool_plain
@@ -617,7 +623,9 @@ def run_task(task: Task, endpoint: str, workdir: Path, limits: Limits, variant: 
             # Aufgabe. Im ersten Lauf nahm der Testautor ihm sonst Tokens weg, und er endete am Token-Budget.
             result = agent.run_sync(task.prompt, timeout=limits.max_seconds, usage_limits=UsageLimits(
                 request_limit=limits.max_steps, total_tokens_limit=limits.max_total_tokens))
-            m.solved, m.report, m.stop_reason = True, result.output, "solved"
+            report = result.output if isinstance(result.output, FinishArgs) else FinishArgs(
+                root_cause="(coder-rein: freie Schlussantwort)", summary=str(result.output).strip() or "-")
+            m.solved, m.report, m.stop_reason = True, report, "solved"
         except UsageLimitExceeded as exc:
             m.stop_reason = "max_steps" if "request" in str(exc) else "token_budget"
         except RunTimedOut:

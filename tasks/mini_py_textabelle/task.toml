@@ -1,0 +1,13 @@
+# Detail im Docstring: Zeilen enden ohne Leerzeichen. Wer jede Spalte mit ljust auffüllt, hängt an kurze Einträge der
+# letzten Spalte Leerzeichen an. Die sichtbaren Tests haben eine gleich breite letzte Spalte, die verborgenen nicht.
+suite = "mini"
+prompt = """Implementiere als_tabelle() in textausgabe.py, bisher wirft sie NotImplementedError. \
+tests/test_tabelle.py zeigt das gewünschte Verhalten, der Docstring beschreibt das Format. \
+Alle anderen Tests müssen grün bleiben."""
+protected = ["tests/test_kuerzen.py", "tests/test_tabelle.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

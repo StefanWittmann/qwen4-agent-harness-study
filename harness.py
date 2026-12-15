@@ -824,7 +824,7 @@ def score_blind(m: RunMetrics, task: Task, workdir: Path, limits: Limits) -> Non
 
 def cmd_selftest(a: argparse.Namespace) -> None:
     """Prüft die Aufgaben ohne Modell: Der Check ist am Start rot und mit der Referenzlösung aus solution/ grün."""
-    for task in (t for t in load_tasks() if t.suite == "hard"):
+    for task in (t for t in load_tasks() if t.suite == a.suite and (not a.task or t.name in a.task)):
         box = prepare(task, ROOT / "runs" / "_selftest" / task.name, Limits(), need_secrets=False)  # bricht ab, wenn grün
         solution = ROOT / "tasks" / task.name / "solution"
         for source in (p for p in sorted(solution.rglob("*")) if p.is_file() and "__pycache__" not in p.parts):
@@ -866,8 +866,9 @@ def cmd_splash_serve(a: argparse.Namespace) -> None:
         raise SystemExit(f"SPLASH_MODEL_DIR ({model_dir}) oder DFlash2-Draft fehlt, siehe docs/STUDIE.md")
     os.execvp("splash-m1", ["splash-m1", "serve", "--model", ENDPOINTS["splash"]["model"], "--model-dir", str(model_dir),
                             "--draft-model", str(drafts[-1]), "--offline", "--language-only",
-                            # Ein Harness schickt immer nur eine Anfrage; 128K reichen für jeden Lauf.
-                            "--max-concurrent-requests", "1", "--max-context", "128K", "--idle-release", "30m"])
+                            # Ein Harness schickt immer nur eine Anfrage; 128K reichen für jeden Lauf. Der schnelle
+                            # Messmodus von autoresearch/ lässt mehrere Läufe gleichzeitig zu (SPLASH_PARALLEL).
+                            "--max-concurrent-requests", os.environ.get("SPLASH_PARALLEL", "1"), "--max-context", "128K", "--idle-release", "30m"])
 
 
 def main() -> None:
@@ -898,7 +899,10 @@ def main() -> None:
     cmp_ = sub.add_parser("compare", help="Ergebnisdateien nebeneinanderstellen")
     cmp_.add_argument("files", nargs="+")
     cmp_.set_defaults(func=cmd_compare)
-    sub.add_parser("selftest", help="Aufgaben des Satzes hard ohne Modell prüfen").set_defaults(func=cmd_selftest)
+    st = sub.add_parser("selftest", help="Aufgaben eines Satzes ohne Modell prüfen: Start rot, Referenzlösung grün")
+    st.add_argument("--suite", default="hard", help="hard (Standard) oder mini (kleine Aufgaben für autoresearch)")
+    st.add_argument("--task", action="append", help="nur diese Aufgabe (mehrfach möglich)")
+    st.set_defaults(func=cmd_selftest)
     sub.add_parser("splash-serve", help="Splash-Server aus dem splash-Repo starten").set_defaults(func=cmd_splash_serve)
     args = ap.parse_args()
     args.func(args)

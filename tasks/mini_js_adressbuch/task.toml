@@ -1,0 +1,15 @@
+# Kleine Erweiterung (JavaScript, Umlaute): sortiert() soll Kontakte wie in einem deutschen Adressbuch ordnen.
+# Mit sort() ohne Vergleich, < oder toLowerCase() landen "Ärger" und "Özdemir" hinter "Zander". Wer nicht
+# localeCompare mit "de" (oder Intl.Collator) nimmt, fällt in den verborgenen Tests durch.
+suite = "mini"
+prompt = """Ergänze im Projekt adressbuch/ in src/kontakte.mjs die Funktion `sortiert(kontakte)`: Sie gibt ein neues \
+Array zurück, alphabetisch nach Nachname und bei gleichem Nachnamen nach Vorname geordnet, so wie man es in einem \
+deutschen Adressbuch erwartet; Groß- und Kleinschreibung spielt keine Rolle. Die vorhandenen Tests müssen grün werden \
+bzw. bleiben (`node --test`)."""
+protected = ["tests/kontakte.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

@@ -1,0 +1,13 @@
+# Stabile Sortierung: Wer für absteigend das aufsteigende Ergebnis umdreht (reverse() oder [::-1]), dreht auch die
+# Reihenfolge gleicher Werte um. Der Docstring verlangt die Eingabereihenfolge, das prüfen nur die verborgenen Tests.
+suite = "mini"
+prompt = """sortiere() in tabelle.py soll einen neuen Parameter absteigend=False bekommen. \
+tests/test_absteigend.py zeigt das gewünschte Verhalten und ist noch rot. Der Docstring beschreibt die Regeln. \
+Alle anderen Tests müssen grün bleiben."""
+protected = ["tests/test_tabelle.py", "tests/test_absteigend.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

@@ -1,0 +1,13 @@
+# Monatsende: Die sichtbaren Tests nutzen nur Tage, die es in jedem Monat gibt. Die naheliegende Lösung mit
+# date(jahr, monat, datum.day) scheitert am 31. und am Februar im Schaltjahr; das prüfen nur die verborgenen Tests.
+suite = "mini"
+prompt = """Implementiere plus_monate() in fristen.py, bisher wirft sie NotImplementedError. \
+tests/test_plus_monate.py zeigt das gewünschte Verhalten, der Docstring beschreibt die Regeln. \
+Alle anderen Tests müssen grün bleiben."""
+protected = ["tests/test_fristen.py", "tests/test_plus_monate.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

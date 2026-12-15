@@ -7,3 +7,7 @@ harness_sandbox/
 .ruff_cache/
 handoffs/
 .DS_Store
+results/ar-*.jsonl
+autoresearch/ergebnisse.tsv
+autoresearch/laeufe/
+autoresearch/STOPP

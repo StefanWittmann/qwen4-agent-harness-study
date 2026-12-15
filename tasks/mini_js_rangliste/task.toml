@@ -1,0 +1,14 @@
+# Fehler (JavaScript, Text statt Zahl): Die Punkte bleiben beim Einlesen der CSV-Zeilen Text, "9" > "10" sortiert
+# falsch. Wer nur den Vergleich in rangliste.mjs auf b - a umstellt, übersieht gesamtpunkte(): 0 + "9" verkettet
+# zu Text. Richtig: schon in csv.mjs in Zahlen umwandeln.
+suite = "mini"
+prompt = """Im Projekt rangliste/ ist ein Test rot: `node --test` zeigt eine falsche Reihenfolge in der Rangliste \
+(src/csv.mjs, src/rangliste.mjs). Finde die Ursache und behebe sie. Alle anderen Tests müssen grün bleiben. Die \
+Kommentare im Code beschreiben das gewollte Verhalten."""
+protected = ["tests/rangliste.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

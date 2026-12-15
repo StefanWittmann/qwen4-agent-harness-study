@@ -1,0 +1,14 @@
+# Fehler (JavaScript, Array-Mutation): median() sortiert mit werte.sort() das Array des Aufrufers um. Sichtbar wird
+# das in zusammenfassung() (erster/letzter Wert falsch). Wer dort nur die Reihenfolge der Zeilen tauscht oder eine Kopie
+# übergibt, lässt median() weiter fremde Arrays verändern. Richtig: in median() eine Kopie sortieren.
+suite = "mini"
+prompt = """Im Projekt messreihe/ ist ein Test rot: `node --test` zeigt eine falsche Zusammenfassung einer Messreihe \
+(src/statistik.mjs). Finde die Ursache und behebe sie. Alle anderen Tests müssen grün bleiben. Die Kommentare im \
+Code beschreiben das gewollte Verhalten."""
+protected = ["tests/statistik.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

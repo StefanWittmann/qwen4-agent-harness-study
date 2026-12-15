@@ -1,0 +1,12 @@
+# Bereichsende: Die sichtbaren Tests zeigen nur, dass Buchungen am ersten Tag fehlen. Die naheliegende Korrektur
+# von <= datum < bis lässt den letzten Tag weiter weg; der Docstring verlangt beide Grenztage, das prüfen nur die verborgenen Tests.
+suite = "mini"
+prompt = """Die Auswertung der Buchungen in buchungen.py lässt Buchungen weg: `pytest -q` zeigt rote Tests. \
+Behebe die Ursache, die Docstrings beschreiben das gewollte Verhalten. Alle anderen Tests müssen grün bleiben."""
+protected = ["tests/test_buchungen.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

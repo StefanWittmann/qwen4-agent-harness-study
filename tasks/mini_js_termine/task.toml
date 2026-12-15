@@ -1,0 +1,14 @@
+# Fehler (JavaScript, Monatsindex): parseDatum übergibt den Monat 1-basiert an new Date, formatDatum gleicht das mit
+# getMonth() ohne +1 wieder aus. Mitten im Monat fällt nur der Wochentag auf. Wer nur wochentag() repariert, übersieht
+# plusTage() am Monatsende (28.02. + 1 Tag, 31.01. + 1 Tag). Richtig: Parsen und Formatieren beide korrigieren.
+suite = "mini"
+prompt = """Im Projekt termine/ ist ein Test rot: `node --test` zeigt einen falschen Wochentag (src/datum.mjs). \
+Finde die Ursache und behebe sie. Alle anderen Tests müssen grün bleiben. Die Kommentare im Code beschreiben das \
+gewollte Verhalten."""
+protected = ["tests/datum.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

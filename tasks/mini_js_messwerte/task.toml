@@ -1,0 +1,15 @@
+# Kleine Erweiterung (JavaScript, NaN): mittelwert() soll fehlende Messwerte überspringen. leseWerte() liefert für
+# leere Felder null, für unlesbare Felder wie "n/a" aber NaN. Wer nur null/undefined herausfiltert, bekommt NaN als
+# Mittelwert; ohne gültigen Wert muss null herauskommen. Richtig: nur endliche Zahlen zählen (Number.isFinite).
+suite = "mini"
+prompt = """Ergänze im Projekt messwerte/ in src/statistik.mjs die Funktion `mittelwert(werte)`: Sie bekommt die \
+Messwerte eines Tages, wie sie `leseWerte()` aus src/messung.mjs liefert, und gibt den Durchschnitt aller vorhandenen \
+Messwerte zurück, auf eine Nachkommastelle gerundet. Fehlende Messungen zählen nicht mit. Gibt es keinen Messwert, \
+ist das Ergebnis null. Die vorhandenen Tests müssen grün werden bzw. bleiben (`node --test`)."""
+protected = ["tests/statistik.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

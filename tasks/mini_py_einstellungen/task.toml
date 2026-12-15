@@ -1,0 +1,12 @@
+# Veränderlicher Standardwert: zusammenfuehren() schreibt in das Modul-Dict STANDARD. Die naheliegende Korrektur filtert
+# nur die leeren Werte und verändert STANDARD weiter; die verborgenen Tests rufen mehrmals auf und prüfen STANDARD.
+suite = "mini"
+prompt = """In einstellungen.py überschreiben leere Werte die Standardeinstellungen: `pytest -q` zeigt rote Tests. \
+Behebe die Ursache, die Docstrings beschreiben das gewollte Verhalten. Alle anderen Tests müssen grün bleiben."""
+protected = ["tests/test_einstellungen.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

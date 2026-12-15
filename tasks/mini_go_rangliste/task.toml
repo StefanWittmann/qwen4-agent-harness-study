@@ -1,0 +1,14 @@
+# Kleiner Go-Fehler: Die Wortrangliste ist aufsteigend statt absteigend sortiert. Falle: Die Wörter kommen aus einer Map;
+# wer nur den Vergleich umdreht, lässt bei gleicher Anzahl die zufällige Map-Reihenfolge durch. Laut Kommentar muss bei
+# Gleichstand alphabetisch sortiert werden, damit die Ausgabe immer gleich ist.
+suite = "mini"
+prompt = """Im Go-Projekt (Modul woerter, Paket woerter/) ist ein Test rot: `go test ./...` zeigt, dass die \
+Wortrangliste in der falschen Reihenfolge herauskommt. Behebe den Fehler in woerter/rangliste.go. Die Kommentare im Code \
+beschreiben das gewollte Verhalten. Ändere die Tests nicht."""
+protected = ["woerter/rangliste_test.go"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

@@ -1,0 +1,15 @@
+# Kleine Erweiterung (JavaScript, einschließliches Bereichsende): bereichText() soll "Einträge 11–20 von 45" liefern.
+# Auf der letzten, nur teilweise gefüllten Seite endet der Bereich bei der Gesamtzahl ("41–45 von 45"), nicht bei
+# nr * groesse. Wer das Ende nicht begrenzt, fällt in den verborgenen Tests durch.
+suite = "mini"
+prompt = """Ergänze im Projekt liste/ in src/seiten.mjs die Funktion `bereichText(gesamt, nr, groesse)`. Sie liefert \
+für die Anzeige unter einer seitenweise blätterbaren Liste den Text, welche Einträge auf Seite `nr` (ab 1) stehen, \
+z. B. `bereichText(45, 2, 10)` -> "Einträge 11–20 von 45" (Gedankenstrich –). Die Seiten teilen die Liste so auf wie \
+die vorhandene Funktion `seite()`. Die vorhandenen Tests müssen grün werden bzw. bleiben (`node --test`)."""
+protected = ["tests/seiten.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

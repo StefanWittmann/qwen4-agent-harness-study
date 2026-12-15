@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from harness import (BROWSER_CHECK, CONFINED, ENDPOINTS, NO_BROWSER, PROBE, ROOT, SANDBOX_EXEC, Limits, RunMetrics, Sandbox, confine, load_tasks,
+from harness import (BROWSER_CHECK, CONFINED, PS_MODULES, ENDPOINTS, NO_BROWSER, PROBE, ROOT, SANDBOX_EXEC, Limits, RunMetrics, Sandbox, confine, load_tasks,
                      prepare, score_blind)
 
 EP = ENDPOINTS["splash"]
@@ -237,7 +237,50 @@ class Hermes:
         return r
 
 
-TOOLS = {"opencode": Opencode, "claude": ClaudeCode, "hermes": Hermes}
+class Diy:
+    """Der schlanke DIY-Coder aus dem Repo offline-coder (coder.py), gestartet mit dem Python dieses Repos:
+    dieselben Versionen von pydantic-ai und pydantic-ai-harness wie beim Studien-coder, und pytest findet die
+    Pakete der Aufgaben. Seine Abgabe-Prüfung läuft im Werkzeug selbst; --no-gate über DIY_ARGS."""
+    name = "diy-coder"
+
+    def __init__(self) -> None:
+        src = os.environ.get("DIY_CODER", str(Path.home() / "private_repos" / "offline-coder" / "coder.py"))
+        self.script = Path(src).resolve()
+        self.bin = sys.executable if self.script.is_file() else ""
+        self.read = [self.script.parent]
+
+    def version(self) -> str:
+        git = subprocess.run(["git", "-C", str(self.script.parent), "rev-parse", "--short", "HEAD"],
+                             capture_output=True, text=True)
+        dirty = subprocess.run(["git", "-C", str(self.script.parent), "status", "--porcelain", self.script.name],
+                               capture_output=True, text=True).stdout.strip()
+        return (git.stdout.strip() or "?") + ("+lokal" if dirty else "")
+
+    def setup(self, home: Path, prompt: str, a: argparse.Namespace) -> tuple[list[str], dict[str, str]]:
+        extra = os.environ.get("DIY_ARGS", "").split()
+        return ([self.bin, str(self.script), prompt, "--json", "--base-url", f"{EP['url']}/v1", "--model", EP["model"],
+                 "--max-output", str(a.output), "--context", str(a.context), "--max-steps", "100000",
+                 "--max-minutes", "1000", *extra],  # Zeit und Schritte begrenzt der Rahmen
+                {"PYDANTIC_AI_NO_BANNER": "1", "PYDANTIC_AI_NO_VERSION_CHECK": "1"})
+
+    def parse(self, home: Path, out: str) -> dict[str, Any]:
+        r: dict[str, Any] = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "input": 0, "output": 0, "text": out.strip()[-2000:], "error": ""}
+        for line in reversed(out.strip().splitlines()):
+            try:
+                rep = json.loads(line)
+            except ValueError:
+                continue
+            r["usage_file"] = rep
+            r["steps"] = rep.get("requests") or 0
+            r["input"], r["output"] = rep.get("input_tokens") or 0, rep.get("output_tokens") or 0
+            r["tool_calls"] = rep.get("tool_calls") or 0  # alle Versuche, wie bei den anderen Werkzeugen
+            r["tool_errors"] = rep.get("failed_tool_calls") or 0
+            r["text"] = rep.get("summary") or f"NICHT FERTIG: {rep.get('reason', '')}"
+            break
+        return r
+
+
+TOOLS = {"opencode": Opencode, "claude": ClaudeCode, "hermes": Hermes, "diy": Diy}
 
 
 def json_lines(text: str) -> list[dict[str, Any]]:
@@ -265,7 +308,7 @@ def profile(workdir: Path, home: Path, read: list[Path], browser: bool = False) 
     """Wie harness.sandbox_profile, dazu der eigene Benutzerordner des Laufs und das Programm des Werkzeugs.
     browser: Das Werkzeug darf Chrome starten (für den Befehl browser-check)."""
     real = Path.home().resolve()
-    allowed = [workdir, home, *read, Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()]
+    allowed = [workdir, home, *read, Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve(), PS_MODULES.resolve()]
     return "\n".join([
         "(version 1)", "(allow default)", *([] if browser else NO_BROWSER), *NO_NETWORK, *NO_FOREIGN_BROWSER,
         f'(deny file-read-data (subpath "{real}"))', f'(deny file-write* (subpath "{real}"))',
@@ -428,7 +471,9 @@ def run_one(tool: Any, task: Any, workdir: Path, limits: Limits, a: argparse.Nam
     argv, extra = tool.setup(home, prompt, a)
     bin_dir = f"{browser_command(home)}:" if browser else ""
     env = {"PATH": f"{bin_dir}{Path(sys.executable).parent}:{os.environ.get('PATH', '')}", "HOME": str(home),
-           "PYTHONDONTWRITEBYTECODE": "1", "TERM": "dumb", **extra}
+           "PYTHONDONTWRITEBYTECODE": "1", "TERM": "dumb", "PSModulePath": str(PS_MODULES),
+           # Go legt Cache und Module sonst im echten Home an, das die Sandbox sperrt
+           "GOCACHE": str(home / "gocache"), "GOPATH": str(home / "go"), "GOTOOLCHAIN": "local", **extra}
     if CONFINED:
         argv = [SANDBOX_EXEC, "-p", profile(workdir, home, tool.read, browser), *argv]
     events, errors = home / "ausgabe.txt", home / "stderr.log"

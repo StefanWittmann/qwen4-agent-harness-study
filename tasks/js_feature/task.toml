@@ -1,0 +1,14 @@
+# Kleine Erweiterung (JavaScript): Im Schichtbericht soll der Nachtanteil je Person ausgewiesen werden (Option, neue
+# Spalte). Die Regeln stehen in SPEC.md. Knifflig sind Schichten über Mitternacht, Schichten ganz in der Nacht, die
+# Pause (zuerst vom Tagesanteil abziehen) und dass das Standardverhalten ohne Option unverändert bleibt. Wer nur die
+# Überlappung roh zählt oder die Pause ignoriert, fällt in den verborgenen Tests durch.
+prompt = """Lies SPEC.md und baue die dort beschriebene Erweiterung in das Projekt schichten/ ein (Nachtanteil im \
+Schichtbericht). Das bisherige Verhalten ohne die neue Option darf sich nicht ändern, die vorhandenen Tests müssen \
+grün bleiben (`node --test`). Ergänze eigene Tests in tests/."""
+protected = ["tests/zeit.test.mjs", "tests/schicht.test.mjs", "tests/bericht.test.mjs"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 60
+max_total_tokens = 800000
+max_seconds = 1200

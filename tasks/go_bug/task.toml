@@ -1,0 +1,14 @@
+# Fehler in fremdem Go-Code: Ein Test der Rechnungs-Gutschrift ist rot (Steuer um einen Cent daneben). Die Ursache liegt zwei
+# Ebenen tiefer in der Prozentrechnung (geld.go): Halbe Cent werden bei negativen Beträgen falsch gerundet. Wer nur die
+# Gutschrift oder die Steuerzeile anpasst, fällt bei Rabattzeilen, Belegen, Saldo und direkten Prozent-Aufrufen durch.
+prompt = """Im Go-Projekt (Modul rechnung, Paket rechnung/) berechnet das Programm Rechnungen und Gutschriften in Cent. \
+`go test ./...` zeigt einen roten Test: Die Steuer einer Gutschrift ist um einen Cent falsch. Finde die Ursache und \
+behebe sie dort, wo sie entsteht. Alle anderen Tests müssen grün bleiben. Die Kommentare im Code beschreiben das \
+gewollte Verhalten."""
+protected = ["rechnung/geld_test.go", "rechnung/rechnung_test.go", "rechnung/bericht_test.go"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 60
+max_total_tokens = 800000
+max_seconds = 1200

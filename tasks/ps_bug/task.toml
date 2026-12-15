@@ -1,0 +1,14 @@
+# Fehler in fremdem PowerShell-Code: Ein Test im Wochenbericht ist rot, die Ursache liegt zwei Module tiefer in der
+# Zeitberechnung (Schichten über Mitternacht) und zeigt sich auch bei Pausenabzug und Einzelschichten, die die sichtbaren
+# Tests nicht abdecken. Wer nur den Bericht oder die Summe nachbessert, fällt in den verborgenen Tests durch.
+prompt = """Im Projekt Schichtplan/ (Schichtauswertung in PowerShell) ist ein Pester-Test rot: \
+`pwsh -NoProfile -c "Invoke-Pester ./tests"` zeigt im Wochenbericht zu wenige Stunden für einen Mitarbeiter. Finde die \
+Ursache und behebe sie dort, wo sie entsteht. Alle anderen Tests müssen grün bleiben. Die Kommentare im Code \
+beschreiben das gewollte Verhalten. Ändere die Tests nicht."""
+protected = ["tests/Zeit.Tests.ps1", "tests/Schicht.Tests.ps1", "tests/Bericht.Tests.ps1"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 60
+max_total_tokens = 800000
+max_seconds = 1200

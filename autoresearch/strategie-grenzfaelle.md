@@ -1,0 +1,2 @@
+- Numbers: when a calculation rounds, also test inputs just below zero and results that round to zero. A result of zero must be plain 0, never negative zero (in JavaScript, -0 is not 0 for strict comparisons and prints as "-0" in some places).
+- Invalid input: every option, flag, parameter or value the task defines can also be given wrong (missing, empty, unparsable, out of range, zero, negative). Each wrong value must end in a clear error (exception or non-zero exit code with a message), never in a silent fallback to a default. Write a test for each kind of wrong value.

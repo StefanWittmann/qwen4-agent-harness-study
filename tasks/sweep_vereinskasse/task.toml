@@ -1,0 +1,15 @@
+# Mini-Sweep nach SWE-sweep: fünf Fehler in einem kleinen Projekt, keine Fehlermeldung, kein Hinweis auf Ort oder Art.
+# Die sichtbaren Tests sind am Start grün. Fehler: eine Nachkommastelle, Alter am Geburtstag, Rundung der
+# Seniorenermäßigung, Eintrittsmonat, Bericht verändert die Eingabeliste. Bewertung je Fehler: test_bugN_*.
+suite = "sweep"
+prompt = """Im Projekt kasse/ (Beitragsabrechnung eines Vereins, Beträge in Cent) stecken mehrere Fehler. Es gibt \
+keine Fehlermeldung und keinen Hinweis, wo sie liegen. Finde so viele Fehler wie möglich und behebe sie. Die \
+Docstrings beschreiben das gewollte Verhalten. Die vorhandenen Tests müssen grün bleiben. Nenne am Ende jeden \
+Fehler, den du gefunden und behoben hast."""
+protected = ["tests/test_kasse.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 80
+max_total_tokens = 1000000
+max_seconds = 900

@@ -64,6 +64,8 @@ Prompt caching (switched on by `Coder` for Anthropic) served over 80 % of the Cl
 | `shop_totals` | fix three causes across two modules |
 | `web_search_tool` | write its own Tavily web search tool, register it, and answer a question with sources |
 
+More task folders are used by the tool comparison (`werkzeug_rahmen.py`): `shader_fix`, `raumplan_bug`, `lager_umbau`, `landing_profi`, `tabelle_stunde`, and six tasks in other languages: `js_bug`, `js_feature` (JavaScript, `node --test`), `ps_bug`, `ps_feature` (PowerShell, Pester), `go_bug`, `go_feature` (Go, `go test`). Each has a bug or a feature with traps that a shallow solution misses; hidden tests decide.
+
 There is also a smaller `legacy` set (three repairs of an old harness draft, `harness.txt`), which turned out too easy to separate the harnesses.
 
 ## Security: the agent only writes in its own folder
@@ -183,6 +185,7 @@ uv run agent.py "Baue eine Landing Page ..." --name seite --three --sources QUEL
 |---|---|
 | `harness.py` | own tool loop, sandbox, tasks, checks, blind scoring, CLI |
 | `pai_harness.py` | the same tasks through pydantic-ai-harness (`pai`, all `coder*` variants, Azure/Anthropic models with throttling) |
+| `werkzeug_rahmen.py` | runs coding tools (opencode, Claude Code, Hermes Agent, a DIY pydantic-ai coder) on the same tasks under equal conditions: same sandbox, output and context limits, no temperature, blind scoring; optional submission check (`--abgabe`) and browser check (`--browser`) |
 | `browser_probe.py` | loads a page in headless Chrome and reports what only a browser sees |
 | `agent.py` | `Coder` on a free task, with search tool and browser check |
 | `costs.py` | token usage and cost per run from transcripts |

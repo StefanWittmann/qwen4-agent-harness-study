@@ -1,0 +1,15 @@
+# Kleiner PowerShell-Fehler: Bei nur einem Teilnehmer liefert Get-Teilnehmer einen einzelnen String statt einer Liste,
+# und $namen[0] ist dann der erste Buchstabe. Falle: Wer nur Get-ErsterTeilnehmer mit @() repariert, lässt denselben
+# Fehler in Get-LetzterTeilnehmer und Get-Kurzinfo stehen.
+suite = "mini"
+prompt = """Im Projekt Kurse/ (Teilnehmerlisten in PowerShell) ist ein Pester-Test rot: \
+`pwsh -NoProfile -c "Invoke-Pester ./tests"` zeigt, dass bei einem Kurs mit nur einem Teilnehmer ein falscher Name \
+herauskommt. Finde die Ursache und behebe sie. Die Kommentare im Code beschreiben das gewollte Verhalten. Ändere die \
+Tests nicht."""
+protected = ["tests/Kurse.Tests.ps1"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

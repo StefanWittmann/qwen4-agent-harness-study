@@ -1,0 +1,14 @@
+# Kleiner Go-Fehler: Gekürzte Titel sind ein Zeichen zu lang, weil das "…" nicht mitzählt. Falle: len() und s[:n]
+# zählen Bytes. Wer nur auf s[:max-1] umstellt, kürzt Umlaut-Titel, die eigentlich passen, und schneidet Umlaute
+# mitten im Zeichen durch (ungültiges UTF-8).
+suite = "mini"
+prompt = """Im Go-Projekt (Modul text, Paket text/) ist ein Test rot: `go test ./...` zeigt, dass gekürzte Titel zu \
+lang sind. Behebe den Fehler in text/kuerzen.go. Die Kommentare im Code beschreiben das gewollte Verhalten. Ändere die \
+Tests nicht."""
+protected = ["text/kuerzen_test.go"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

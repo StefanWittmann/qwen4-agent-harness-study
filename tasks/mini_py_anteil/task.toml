@@ -1,0 +1,12 @@
+# Rundung: Die naheliegende Korrektur mit Decimal.quantize rundet ohne Angabe nach Bankers Rounding (halbe Cent
+# zur geraden Ziffer). Der Docstring verlangt kaufmännisches Runden, das prüfen nur die verborgenen Tests (0,125 -> 0,13).
+suite = "mini"
+prompt = """In preise.py stimmen die Steuerbeträge nicht: `pytest -q` zeigt rote Tests. \
+Behebe die Ursache in preise.py, die Docstrings beschreiben das gewollte Verhalten. Alle anderen Tests müssen grün bleiben."""
+protected = ["tests/test_preise.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

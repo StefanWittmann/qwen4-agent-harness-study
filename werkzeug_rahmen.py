@@ -237,6 +237,58 @@ class Hermes:
         return r
 
 
+class Pi:
+    """Pi (pi.dev): schlanker Coding-Harness, vier Werkzeuge (read, bash, edit, write), kurzer Systemprompt."""
+    name = "pi"
+
+    def __init__(self) -> None:
+        self.bin = which("PI_BIN", "pi")
+        self.read = [Path(self.bin).resolve().parents[2]] if self.bin else []  # Paketordner samt node_modules
+
+    def version(self) -> str:
+        return quiet_version([self.bin, "--version"])
+
+    def setup(self, home: Path, prompt: str, a: argparse.Namespace) -> tuple[list[str], dict[str, str]]:
+        agent = home / "pi"
+        agent.mkdir(parents=True)
+        model = {"id": EP["model"], "name": EP["model"], "reasoning": True, "input": ["text"],
+                 "contextWindow": a.context, "maxTokens": a.output}
+        (agent / "models.json").write_text(json.dumps({"providers": {"splash": {
+            "baseUrl": f"{EP['url']}/v1", "api": "openai-completions", "apiKey": "lokal", "models": [model]}}}, indent=2),
+            encoding="utf-8")
+        return ([self.bin, "--mode", "json", "--session-dir", str(agent / "sessions"), "--no-mcp", "--no-extensions", "--no-skills",
+                 "--no-prompt-templates", "--no-themes", "--model", f"splash/{EP['model']}", "--thinking", a.reasoning, prompt],
+                {"PI_CODING_AGENT_DIR": str(agent), "PI_OFFLINE": "1"})
+
+    @staticmethod
+    def again(argv: list[str], message: str) -> list[str]:
+        """Dieselbe Sitzung mit einer neuen Nachricht fortsetzen (Abgabe-Prüfung): der Aufgabentext steht zuletzt."""
+        base = argv[:-1]
+        return [*base, *([] if "--continue" in base else ["--continue"]), message]
+
+    def parse(self, home: Path, out: str) -> dict[str, Any]:
+        r: dict[str, Any] = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "input": 0, "output": 0, "text": "", "error": ""}
+        for ev in json_lines(out):
+            if ev.get("type") != "message_end":
+                continue
+            m = ev.get("message") or {}
+            if m.get("role") == "assistant":
+                u = m.get("usage") or {}
+                r["steps"] += 1
+                r["input"] += u.get("input", 0) + u.get("cacheRead", 0) + u.get("cacheWrite", 0)
+                r["output"] += u.get("output", 0)
+                blocks = [b for b in m.get("content") or [] if isinstance(b, dict)]
+                r["tool_calls"] += sum(b.get("type") == "toolCall" for b in blocks)
+                text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+                if text:
+                    r["text"] = text
+                if m.get("stopReason") == "error":
+                    r["error"] = str(m.get("errorMessage", ""))[:300]
+            elif m.get("role") == "toolResult":
+                r["tool_errors"] += bool(m.get("isError"))
+        return r
+
+
 class Diy:
     """Der schlanke DIY-Coder aus dem Repo offline-coder (coder.py), gestartet mit dem Python dieses Repos:
     dieselben Versionen von pydantic-ai und pydantic-ai-harness wie beim Studien-coder, und pytest findet die
@@ -247,7 +299,8 @@ class Diy:
         src = os.environ.get("DIY_CODER", str(Path.home() / "private_repos" / "offline-coder" / "coder.py"))
         self.script = Path(src).resolve()
         self.bin = sys.executable if self.script.is_file() else ""
-        self.read = [self.script.parent]
+        self.strategy = os.environ.get("CODER_STRATEGY", "")  # Arbeitsregeln aus einer Datei (autoresearch/)
+        self.read = [self.script.parent, *([Path(self.strategy).resolve().parent] if self.strategy else [])]
 
     def version(self) -> str:
         git = subprocess.run(["git", "-C", str(self.script.parent), "rev-parse", "--short", "HEAD"],
@@ -261,7 +314,8 @@ class Diy:
         return ([self.bin, str(self.script), prompt, "--json", "--base-url", f"{EP['url']}/v1", "--model", EP["model"],
                  "--max-output", str(a.output), "--context", str(a.context), "--max-steps", "100000",
                  "--max-minutes", "1000", *extra],  # Zeit und Schritte begrenzt der Rahmen
-                {"PYDANTIC_AI_NO_BANNER": "1", "PYDANTIC_AI_NO_VERSION_CHECK": "1"})
+                {"PYDANTIC_AI_NO_BANNER": "1", "PYDANTIC_AI_NO_VERSION_CHECK": "1",
+                 **({"CODER_STRATEGY": str(Path(self.strategy).resolve())} if self.strategy else {})})
 
     def parse(self, home: Path, out: str) -> dict[str, Any]:
         r: dict[str, Any] = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "input": 0, "output": 0, "text": out.strip()[-2000:], "error": ""}
@@ -280,7 +334,7 @@ class Diy:
         return r
 
 
-TOOLS = {"opencode": Opencode, "claude": ClaudeCode, "hermes": Hermes, "diy": Diy}
+TOOLS = {"opencode": Opencode, "claude": ClaudeCode, "hermes": Hermes, "pi": Pi, "diy": Diy}
 
 
 def json_lines(text: str) -> list[dict[str, Any]]:

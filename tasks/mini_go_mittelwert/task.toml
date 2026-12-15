@@ -1,0 +1,14 @@
+# Kleiner Go-Fehler: Der Durchschnitt wird abgeschnitten statt kaufmännisch gerundet. Falle: Die naheliegende Korrektur
+# (summe + n/2) / n stimmt nur für positive Summen, weil Go bei negativen Zahlen zur Null hin abschneidet. Negative
+# Temperaturen mit halbem Zehntel landen dann auf der falschen Seite.
+suite = "mini"
+prompt = """Im Go-Projekt (Modul wetter, Paket wetter/) ist ein Test rot: `go test ./...` meldet, dass der \
+Durchschnitt der Temperaturen falsch gerundet wird. Behebe den Fehler in wetter/messung.go. Die Kommentare im Code \
+beschreiben das gewollte Verhalten. Ändere die Tests nicht."""
+protected = ["wetter/messung_test.go"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

@@ -1,0 +1,14 @@
+# Fehler (JavaScript, Gleitkomma): Preise werden als Kommazahl * 100 in "Cent" umgerechnet, dabei entstehen Werte wie
+# 28.999999999999996. Wer nur in formatCent rundet, behält krumme Cent; die Grenze für versandfreie Bestellungen
+# (genau 50,00 €) wird dann knapp verfehlt. Richtig: schon beim Einlesen ganze Cent bilden.
+suite = "mini"
+prompt = """Im Projekt warenkorb/ ist ein Test rot: `node --test` zeigt einen kaputten Summentext (src/warenkorb.mjs). \
+Finde die Ursache und behebe sie. Alle anderen Tests müssen grün bleiben. Die Kommentare im Code beschreiben das \
+gewollte Verhalten."""
+protected = ["tests/warenkorb.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

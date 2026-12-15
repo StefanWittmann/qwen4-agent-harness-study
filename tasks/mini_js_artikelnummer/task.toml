@@ -1,0 +1,14 @@
+# Fehler (JavaScript, Regex mit g-Flag): Das Muster in nummer.mjs hat das Flag g, test() merkt sich lastIndex über
+# Aufrufe hinweg. Sichtbar wird das beim Filtern einer Liste in import.mjs. Wer nur den Filter in import.mjs mit einer
+# eigenen Prüfung umgeht, lässt istArtikelnummer() bei wiederholten Aufrufen falsch antworten. Richtig: g entfernen.
+suite = "mini"
+prompt = """Im Projekt artikel/ ist ein Test rot: `node --test` zeigt, dass beim Import gültige Artikelnummern \
+verworfen werden (src/import.mjs, src/nummer.mjs). Finde die Ursache und behebe sie. Alle anderen Tests müssen grün \
+bleiben. Die Kommentare im Code beschreiben das gewollte Verhalten."""
+protected = ["tests/import.test.mjs"]
+commands = ["pytest", "ls", "grep"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

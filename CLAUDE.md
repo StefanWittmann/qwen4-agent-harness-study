@@ -37,6 +37,8 @@ To test another model, set `LLM_MODEL` or `SPLASH_MODEL` and pass `--label` so t
 
 oMLX needs `LLM_API_KEY`. `harness.py` calls `load_dotenv()`, so put it in a local `.env` or export it. `LLM_URL`, `LLM_MODEL`, `SPLASH_URL`, `SPLASH_MODEL`, `SPLASH_MODEL_DIR` (model folder for `splash-serve`, required) and `SPLASH_API_KEY` override the defaults. `SPLASH_REASONING` (default `none`; `low`, `medium`, `high`) sets Splash's `reasoning_effort`.
 
+`uv run harness.py selftest --suite mini` checks the small tasks (`tasks/mini_*`, `suite = "mini"` in their `task.toml`) used by `autoresearch/`; `--task <name>` checks one. `autoresearch/program.md` drives an overnight tuning loop: an agent changes only `autoresearch/strategie.md` (working rules passed to the DIY coder with `CODER_STRATEGY`) and scores it with `uv run autoresearch/schnell.py --satz uebung` (several runs in parallel; Splash must be started with `SPLASH_PARALLEL`). The held-out set `pruefung` in `autoresearch/saetze.toml` is run only at the end, by a person. Result files of the loop (`results/ar-*.jsonl`, `autoresearch/ergebnisse.tsv`, `autoresearch/laeufe/`) are not committed.
+
 The files in `tasks/` are not a test suite for this repo. The legacy tests fail by design against `harness.txt`, and each hard task's `repo/` holds deliberate bugs; do not run them from the repo root and do not "fix" them.
 
 ## Architecture

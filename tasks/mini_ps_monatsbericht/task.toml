@@ -1,0 +1,16 @@
+# Kleine PowerShell-Erweiterung: Das Haushaltsbuch bekommt Get-Monatsbericht. Falle: Bei einer CSV nur mit Kopfzeile oder
+# einem Monat ohne Buchungen läuft nichts durch die Pipeline; Measure-Object liefert dann Sum = $null statt 0. Der
+# Bericht muss auch dann Anzahl 0 und Cent 0 melden, ohne Fehler.
+suite = "mini"
+prompt = """Erweitere das Projekt Ausgaben/ (Haushaltsbuch in PowerShell) um die Funktion \
+`Get-Monatsbericht -Pfad <csv> -Monat 'yyyy-MM'`. Sie liest die Ausgaben mit `Import-Ausgaben` und gibt genau ein \
+Objekt mit den Eigenschaften `Monat` (der übergebene Text), `Anzahl` (Buchungen in dem Monat) und `Cent` (ihre Summe \
+in Cent, als Zahl) zurück. Das bisherige Verhalten darf sich nicht ändern; \
+`pwsh -NoProfile -c "Invoke-Pester ./tests"` muss grün bleiben."""
+protected = ["tests/Ausgaben.Tests.ps1"]
+commands = ["pytest", "ls", "grep"]  # nur für den eigenen Loop der Studie; CLI-Werkzeuge haben ihre Shell
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240

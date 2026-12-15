@@ -185,7 +185,8 @@ uv run agent.py "Baue eine Landing Page ..." --name seite --three --sources QUEL
 |---|---|
 | `harness.py` | own tool loop, sandbox, tasks, checks, blind scoring, CLI |
 | `pai_harness.py` | the same tasks through pydantic-ai-harness (`pai`, all `coder*` variants, Azure/Anthropic models with throttling) |
-| `werkzeug_rahmen.py` | runs coding tools (opencode, Claude Code, Hermes Agent, a DIY pydantic-ai coder) on the same tasks under equal conditions: same sandbox, output and context limits, no temperature, blind scoring; optional submission check (`--abgabe`) and browser check (`--browser`) |
+| `werkzeug_rahmen.py` | runs coding tools (opencode, Claude Code, Hermes Agent, Pi, a DIY pydantic-ai coder) on the same tasks under equal conditions: same sandbox, output and context limits, no temperature, blind scoring; optional submission check (`--abgabe`) and browser check (`--browser`) |
+| `autoresearch/` | an overnight tuning loop after Karpathy's autoresearch: `program.md` (instructions for the driving agent), `strategie.md` (the only file it may change: working rules for the DIY coder), `schnell.py` (fast scoring, several runs in parallel), `saetze.toml` (training and held-out task sets of the `mini` suite) |
 | `browser_probe.py` | loads a page in headless Chrome and reports what only a browser sees |
 | `agent.py` | `Coder` on a free task, with search tool and browser check |
 | `costs.py` | token usage and cost per run from transcripts |
@@ -217,6 +218,14 @@ it always thinks (lowest level `minimal`). oMLX 0.8.5 ran the same Qwen4 `oQ4e-m
   twice the steps; Inkling gets there in about seven.
 
 Details in [`docs/STUDIE.md`](docs/STUDIE.md) (German).
+
+## Addendum: Pi and the five hardest tasks (2026-12-15)
+
+Pi 1.10.0 (pi.dev, a minimal harness with four tools and a short system prompt) ran in the same frame as the other tools: Qwen4 on Splash, thinking `low`, 64k context, sandbox closed, no submission check, 5 runs on each of the five tasks the DIY coder found hardest (`js_bug`, `go_feature`, `tabelle_stunde`, `landing_profi`, `lager_umbau`). It solved **11 of 25**; the other 14 were silent wrong results, each missing one or two hidden edge cases (`results/pi-grenzfaelle-qwen4-think-low-aus32k-zu-1215.jsonl`). On the same tasks the DIY coder solved 13/25 with its submission check and 18/25 with the check plus a red-first rule. With the frame's submission check (`--abgabe`, tests green before the answer is accepted, 2 runs per task) Pi solved **5 of 10** with 5 silent wrong (`results/pi-abgabe-grenzfaelle-qwen4-think-low-aus32k-zu-1215.jsonl`): its own tests were green, so the check accepted answers that still missed the hidden edge case. The check only helps when the agent also has to write tests that catch the problem (the DIY coder's red-first rule).
+
+## Next: autoresearch for the working rules
+
+`autoresearch/` prepares an overnight loop after [karpathy/autoresearch](https://github.com/karpathy/autoresearch): a coding agent changes only the DIY coder's working rules (`strategie.md`), scores them on a training set of 16 small tasks with one hidden edge case each (`suite = "mini"`), keeps improvements with git and reverts the rest. The submission check, the tasks and the hidden tests stay fixed. A held-out set of 8 tasks that the loop never runs decides at the end. Not run yet.
 
 ## Caveats
 

@@ -1,0 +1,22 @@
+# Aufgabensätze für autoresearch. Je Aufgabe genau ein verborgener Grenzfall (siehe Kommentar in ihrer task.toml).
+# Die Schleife optimiert nur auf "uebung". "pruefung" führt am Ende ein Mensch aus: Wird es dort nicht besser,
+# hat die Schleife die Übungsaufgaben auswendig gelernt. "gross" sind die fünf schwersten Aufgaben der Messreihen.
+
+[uebung]
+aufgaben = [
+  "mini_py_anteil", "mini_py_notenschnitt", "mini_py_zeitraum", "mini_py_einstellungen", "mini_py_sortierung",
+  "mini_js_versand", "mini_js_rangliste", "mini_js_messwerte", "mini_js_artikelnummer", "mini_js_adressbuch",
+  "mini_go_mittelwert", "mini_go_json_liste", "mini_go_protokoll", "mini_go_rangliste",
+  "mini_ps_einzeln", "mini_ps_artikel",
+]
+
+[pruefung]
+aufgaben = [
+  "mini_py_kundensuche", "mini_py_faelligkeit", "mini_py_textabelle",
+  "mini_js_median", "mini_js_seiten", "mini_js_termine",
+  "mini_go_kuerzen",
+  "mini_ps_monatsbericht",
+]
+
+[gross]
+aufgaben = ["js_bug", "go_feature", "tabelle_stunde", "landing_profi", "lager_umbau"]

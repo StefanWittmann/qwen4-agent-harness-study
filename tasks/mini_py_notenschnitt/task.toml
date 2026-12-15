@@ -1,0 +1,12 @@
+# Leere Eingabe: Die naheliegende Korrektur (/ statt //) teilt bei einer leeren Notenliste durch null.
+# Der Docstring verlangt dafür None, das prüfen nur die verborgenen Tests.
+suite = "mini"
+prompt = """Die Notenschnitte im Zeugnis sind falsch: `pytest -q` zeigt rote Tests. \
+Behebe die Ursache in noten.py, die Docstrings beschreiben das gewollte Verhalten. Alle anderen Tests müssen grün bleiben."""
+protected = ["tests/test_noten.py", "conftest.py"]
+commands = ["pytest", "ls", "grep", "python"]
+
+[limits]
+max_steps = 40
+max_total_tokens = 300000
+max_seconds = 240
